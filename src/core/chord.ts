@@ -12,6 +12,8 @@ export type Quality =
   | 'augmented'
   | 'sus4'
   | 'sus2'
+  /** `C5`: root and fifth only (2026-12-06). */
+  | 'power'
 
 export type Extension = '6' | '69' | '7' | '9' | '11' | '13'
 
@@ -174,7 +176,9 @@ export function parseChordSpec(text: string): Result<ChordSpec> {
   const root = parsePitch(c)
   if (!root.ok) return root
 
-  let quality: Quality = c.eatAny(QUALITY_TOKENS) ?? 'major'
+  // `C5` is a power chord, alone or over a bass (`C5/G`); `C57`, `C5b9` are not.
+  const power = /^5(?:\/|$)/.test(c.rest) && c.eat('5')
+  let quality: Quality = power ? 'power' : (c.eatAny(QUALITY_TOKENS) ?? 'major')
   let sus = quality === 'major' ? c.eatAny(SUS_TOKENS) : null
 
   let extension = EXTENSIONS.find((e) => c.eat(e)) ?? null
@@ -308,6 +312,8 @@ export function formatQuality(chord: Pick<Chord, 'quality' | 'extension'>): stri
       return ext + 'sus4'
     case 'sus2':
       return ext + 'sus2'
+    case 'power':
+      return '5'
   }
 }
 

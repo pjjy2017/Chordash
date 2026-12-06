@@ -52,6 +52,12 @@ describe('spellingEdits', () => {
     expect(convert(text, 'degrees')).toBe("key: F\n4^7, 3-7, 4^7, 1 #47*\n'5s #5s*, 37/#5 7% 37.")
   })
 
+  it('keeps power chords as power chords (E5 → 15, B5 → 55)', () => {
+    const text = 'key: E\nE5, B5/F#, Bb5'
+    expect(convert(text, 'degrees')).toBe('key: E\n15, 55/2, b55')
+    expect(convert('key: E\n15, 55/2, b55', 'notes')).toBe(text)
+  })
+
   it('writes degrees as notes', () => {
     expect(convert('key: E\n1, 2-7, 57/7, b7, ?#4%', 'notes')).toBe(
       'key: E\nE, F#-7, B7/D#, D, ?A#%'
