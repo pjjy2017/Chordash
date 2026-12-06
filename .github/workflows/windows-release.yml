@@ -2,12 +2,14 @@
 # 넣을 곳: .github/workflows/windows-release.yml
 # 동작: v로 시작하는 태그(예: v1.8.2)를 push하면 Windows에서 테스트 → 설치 파일 빌드
 #       → GitHub Releases에 setup.exe, .blockmap, latest.yml 업로드(앱 내 업데이트용).
-#       수동 실행(workflow_dispatch)은 업로드 없이 설치 파일만 아티팩트로 남김.
+#       PR과 수동 실행(workflow_dispatch)은 업로드 없이 설치 파일만 아티팩트로 남김.
 name: Windows release
 
 on:
   push:
     tags: ['v*']
+  pull_request:
+    paths: ['.github/workflows/windows-release.yml', 'package.json', 'package-lock.json', 'electron-builder.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,7 +27,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Build installer (no upload)
-        if: github.event_name == 'workflow_dispatch'
+        if: "!startsWith(github.ref, 'refs/tags/v')"
         run: npm run build:win -- --publish never
       - name: Build installer and upload to Releases
         if: startsWith(github.ref, 'refs/tags/v')
