@@ -28,9 +28,13 @@ const SHAPES = {
    */
   foreground: svg(`<g transform="translate(70 70) scale(0.6) translate(-70 -70)">${bars}</g>`),
   /** Home-screen icon with the shape left to the phone (PWA "maskable", iPhone): a full square. */
-  square: svg(`<rect width="140" height="140" fill="${INK}"/><g transform="translate(70 70) scale(0.8) translate(-70 -70)">${bars}</g>`),
+  square: svg(
+    `<rect width="140" height="140" fill="${INK}"/><g transform="translate(70 70) scale(0.8) translate(-70 -70)">${bars}</g>`
+  ),
   /** Splash screen: the barlines on charcoal, small in the middle (cropped to fit any screen). */
-  splash: svg(`<rect x="-500" y="-500" width="1140" height="1140" fill="${INK}"/><g transform="translate(70 70) scale(0.35) translate(-70 -70)">${bars}</g>`)
+  splash: svg(
+    `<rect x="-500" y="-500" width="1140" height="1140" fill="${INK}"/><g transform="translate(70 70) scale(0.35) translate(-70 -70)">${bars}</g>`
+  )
 }
 
 async function render(win, shape, width, height = width) {
@@ -90,7 +94,11 @@ app.whenReady().then(async () => {
   const icoSizes = [16, 24, 32, 48, 64, 128, 256]
   writeFileSync(
     join(root, 'build/icon.ico'),
-    ico(await Promise.all(icoSizes.map(async (size) => ({ size, png: await render(win, 'tile', size) }))))
+    ico(
+      await Promise.all(
+        icoSizes.map(async (size) => ({ size, png: await render(win, 'tile', size) }))
+      )
+    )
   )
   console.log('build/icon.ico')
   copyFileSync(join(root, 'resources/logo.svg'), join(root, 'src/renderer/public/favicon.svg'))
