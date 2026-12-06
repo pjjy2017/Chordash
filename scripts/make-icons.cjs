@@ -2,7 +2,7 @@
 // Uses Electron's own Chromium to turn the SVG into PNGs, so no extra image library is needed.
 //   desktop: resources/icon.png, build/icon.png, build/icon.ico
 //   Android: launcher icons (normal, round, adaptive foreground + background colour), splash
-//   web:     src/renderer/public/favicon.svg (copied as is)
+//   web:     src/renderer/public/favicon.svg (copied as is), home-screen icons in icons/ (PWA)
 
 const { app, BrowserWindow } = require('electron')
 const { readFileSync, writeFileSync, readdirSync, existsSync, copyFileSync } = require('fs')
@@ -27,6 +27,8 @@ const SHAPES = {
    * (the visible circle is the middle 2/3 of the 108dp canvas).
    */
   foreground: svg(`<g transform="translate(70 70) scale(0.6) translate(-70 -70)">${bars}</g>`),
+  /** Home-screen icon with the shape left to the phone (PWA "maskable", iPhone): a full square. */
+  square: svg(`<rect width="140" height="140" fill="${INK}"/><g transform="translate(70 70) scale(0.8) translate(-70 -70)">${bars}</g>`),
   /** Splash screen: the barlines on charcoal, small in the middle (cropped to fit any screen). */
   splash: svg(`<rect x="-500" y="-500" width="1140" height="1140" fill="${INK}"/><g transform="translate(70 70) scale(0.35) translate(-70 -70)">${bars}</g>`)
 }
@@ -92,6 +94,10 @@ app.whenReady().then(async () => {
   )
   console.log('build/icon.ico')
   copyFileSync(join(root, 'resources/logo.svg'), join(root, 'src/renderer/public/favicon.svg'))
+  out('src/renderer/public/icons/icon-192.png', await render(win, 'tile', 192))
+  out('src/renderer/public/icons/icon-512.png', await render(win, 'tile', 512))
+  out('src/renderer/public/icons/maskable-512.png', await render(win, 'square', 512))
+  out('src/renderer/public/icons/apple-touch-icon.png', await render(win, 'square', 180))
 
   const res = join(root, 'android/app/src/main/res')
   if (existsSync(res)) {

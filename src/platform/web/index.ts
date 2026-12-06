@@ -27,6 +27,7 @@ import {
 } from '../library'
 import { download, pickWithInput, printTip, shareOrDownload, type PickerType } from '../shared'
 import type { Account, Platform } from '../types'
+import { keepOffline } from './offline'
 
 const BACKUP: PickerType = {
   description: 'Chordash 보관함 백업',
@@ -162,6 +163,7 @@ export function createWebPlatform(): Platform {
   window.addEventListener('beforeunload', (e) => {
     if (dirty) e.preventDefault()
   })
+  keepOffline()
 
   return {
     features: {
