@@ -345,14 +345,20 @@ export function chooseInFolder(
       ...(multiple ? [open] : [])
     )
 
+    /** Bumped on every show(): a slow list (Drive) that comes back after a switch is dropped. */
+    let showing = 0
+
     /** Shows the current place: its files, or a sign-in button. */
     async function show(): Promise<void> {
-      where.textContent = store.where
+      const turn = ++showing
+      // The place this list is of, even if the switch moves on while it loads.
+      const place = store
+      where.textContent = place.where
       chosen.clear()
       open.textContent = '0개 넣기'
       open.disabled = true
       footer.replaceChildren(
-        ...(store.footer ?? []).map(({ label, run }) => {
+        ...(place.footer ?? []).map(({ label, run }) => {
           const b = button(label)
           b.addEventListener('click', () => {
             dialog.close()
@@ -361,14 +367,14 @@ export function chooseInFolder(
           return b
         })
       )
-      if (store.isConnected && !store.isConnected()) {
-        store.warmUp?.()
+      if (place.isConnected && !place.isConnected()) {
+        place.warmUp?.()
         const note = document.createElement('p')
         note.className = 'setlist-empty'
-        note.textContent = store.connectNote ?? ''
+        note.textContent = place.connectNote ?? ''
         const connect = button('구글로 로그인', 'connect-button')
         connect.addEventListener('click', async () => {
-          if (await store.connect?.()) void show()
+          if (await place.connect?.()) void show()
         })
         body.replaceChildren(note, connect)
         return
@@ -379,11 +385,13 @@ export function chooseInFolder(
       body.replaceChildren(loading)
       let files: FolderFile[]
       try {
-        files = await store.list(extension)
+        files = await place.list(extension)
       } catch (error) {
+        if (turn !== showing) return
         loading.textContent = `목록을 불러오지 못했어요: ${error instanceof Error ? error.message : String(error)}`
         return
       }
+      if (turn !== showing) return
       const list = document.createElement('ol')
       list.className = 'setlist-songs folder-files'
       const rows: { file: FolderFile; li: HTMLLIElement }[] = []
@@ -395,7 +403,7 @@ export function chooseInFolder(
         date.textContent = formatDate(file.mtime)
         name.addEventListener('click', () => {
           if (!multiple) {
-            result = { store, names: [file.name] }
+            result = { store: place, names: [file.name] }
             dialog.close()
             return
           }
@@ -406,9 +414,9 @@ export function chooseInFolder(
           open.disabled = chosen.size === 0
         })
         li.append(name, date)
-        if (store.fileAction) {
-          const action = button(store.fileAction.label)
-          const run = store.fileAction.run
+        if (place.fileAction) {
+          const action = button(place.fileAction.label)
+          const run = place.fileAction.run
           action.addEventListener('click', () => void run(file.name))
           li.append(action)
         }

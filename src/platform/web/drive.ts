@@ -165,6 +165,13 @@ export async function connectDrive(): Promise<boolean> {
   })
 }
 
+/** A failed Drive call, with its HTTP status. */
+class DriveError extends Error {
+  constructor(readonly status: number) {
+    super(`구글 드라이브 오류 (${status})`)
+  }
+}
+
 /** A Drive call with the token; signs in again first when the token has run out. */
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
   if (!isDriveConnected() && !(await connectDrive()))
@@ -178,34 +185,69 @@ async function call(url: string, init: RequestInit = {}): Promise<Response> {
     notify()
     throw new Error('구글 로그인이 만료됐어요. 다시 시도해 주세요.')
   }
-  if (!response.ok) throw new Error(`구글 드라이브 오류 (${response.status})`)
+  if (!response.ok) throw new DriveError(response.status)
   return response
 }
 
 /** Drive search strings quote with ' and escape \ and '. */
 const quote = (text: string): string => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 
-async function search(
-  q: string,
-  fields = 'files(id)'
-): Promise<{ id: string; name?: string; modifiedTime?: string }[]> {
-  const params = new URLSearchParams({
-    q,
-    fields,
-    spaces: 'drive',
-    pageSize: '200',
-    orderBy: 'modifiedTime desc'
+type DriveFile = { id: string; name?: string; modifiedTime?: string; trashed?: boolean }
+
+/** Every page of a list: Drive gives at most 1000 files at a time. */
+export async function allPages<T>(
+  page: (token: string | undefined) => Promise<{ items: T[]; next?: string }>
+): Promise<T[]> {
+  const items: T[] = []
+  let token: string | undefined
+  do {
+    const got = await page(token)
+    items.push(...got.items)
+    token = got.next
+  } while (token)
+  return items
+}
+
+function search(q: string, fields = 'files(id)'): Promise<DriveFile[]> {
+  return allPages(async (pageToken) => {
+    const params = new URLSearchParams({
+      q,
+      fields: `nextPageToken,${fields}`,
+      spaces: 'drive',
+      pageSize: '1000',
+      orderBy: 'modifiedTime desc',
+      ...(pageToken ? { pageToken } : {})
+    })
+    const body = (await (await call(`${API}/files?${params}`)).json()) as {
+      files: DriveFile[]
+      nextPageToken?: string
+    }
+    return { items: body.files, next: body.nextPageToken }
   })
-  const body = (await (await call(`${API}/files?${params}`)).json()) as {
-    files: { id: string; name?: string; modifiedTime?: string }[]
-  }
-  return body.files
 }
 
 /** The Chordash folder in Drive, made the first time. */
+let folderChecked: string | null = null
+
+/** Whether a remembered folder is still there (not deleted or in the trash); once a visit. */
+async function folderStillThere(id: string): Promise<boolean> {
+  if (folderChecked === id) return true
+  let there: boolean
+  try {
+    const response = await call(`${API}/files/${encodeURIComponent(id)}?fields=trashed`)
+    there = !((await response.json()) as DriveFile).trashed
+  } catch (error) {
+    if (!(error instanceof DriveError && error.status === 404)) throw error
+    there = false
+  }
+  if (there) folderChecked = id
+  return there
+}
+
 async function folderId(): Promise<string> {
   const known = storage.get(FOLDER_ID)
-  if (known) return known
+  // A folder deleted or trashed in Drive would take every save with it: find or make it again.
+  if (known && (await folderStillThere(known))) return known
   const [found] = await search(
     `name = ${quote(FOLDER_NAME)} and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
   )
@@ -219,6 +261,7 @@ async function folderId(): Promise<string> {
     id = ((await response.json()) as { id: string }).id
   }
   storage.set(FOLDER_ID, id)
+  folderChecked = id
   return id
 }
 
