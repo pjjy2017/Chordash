@@ -1489,6 +1489,14 @@ textarea {
     font-weight: 700;
   }
 
+  /* A backdrop-filter makes the toolbar the box that position: fixed menus inside it are placed
+     in, which put the ⋯ and 보내기 menus above the top of the screen. Phones: no blur on the bar. */
+  .toolbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+  }
+
   .menu {
     position: fixed;
     top: auto;
