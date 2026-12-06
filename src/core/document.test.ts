@@ -93,6 +93,38 @@ describe('bar lines', () => {
     expect(ending.ending).toBe(1)
     expect(ending.bars.map((b) => b.repeatEnd)).toEqual([false, false, false, true])
   })
+  it('reads || as a double barline (2026-12-06)', () => {
+    const { document, diagnostics } = parse('C, D || E, F ||')
+    expect(diagnostics).toEqual([])
+    const line = barLines(document)[0]
+    expect(chordNames(line)).toEqual([['C'], ['D'], ['E'], ['F']])
+    expect(line.bars.map((b) => b.double ?? false)).toEqual([false, true, false, true])
+    expect(line.bars.some((b) => b.final || b.repeatEnd)).toBe(false)
+  })
+  it('reads a || at the start of a line as a plain barline', () => {
+    const { document, diagnostics } = parse('|| C | D')
+    expect(diagnostics).toEqual([])
+    expect(barLines(document)[0].bars.map((b) => b.double ?? false)).toEqual([false, false])
+  })
+  it('still reads ||: and :|| as repeats', () => {
+    const line = barLines(parse('||: C, D :||').document)[0]
+    expect(line.bars.map((b) => [b.repeatStart, b.repeatEnd, b.double ?? false])).toEqual([
+      [true, false, false],
+      [false, true, false]
+    ])
+  })
+  it('reads a bar of % as the previous bar again (2026-12-06)', () => {
+    const { document, diagnostics } = parse('key: C\n\nC7, %, "Break" %, F')
+    expect(diagnostics).toEqual([])
+    const line = barLines(document)[0]
+    expect(line.bars.map((b) => b.simile ?? false)).toEqual([false, true, true, false])
+    expect(line.bars[1].chords).toEqual([])
+    expect(line.bars[2].texts).toEqual(['Break'])
+  })
+  it('keeps % in a chord as half-diminished, and % beside a chord is an error', () => {
+    expect(parse('key: C\n\nC%, 2%').diagnostics).toEqual([])
+    expect(errors('C, % F')).toEqual(['%(한 마디 반복)는 마디에 혼자 써요'])
+  })
   it('reads |: and :| in the middle of a line', () => {
     const line = barLines(parse('C, D |: E, F :| G').document)[0]
     expect(line.bars.map((b) => [b.repeatStart, b.repeatEnd])).toEqual([
@@ -190,8 +222,8 @@ describe('bar lines', () => {
   it('reports degrees without a key', () => {
     expect(errors('| 3 |')).toEqual(['key가 지정되지 않음'])
   })
-  it('rejects a bare ||', () => {
-    expect(errors('| C || D |')[0]).toMatch(/\|\|/)
+  it('reads a bare || between bars as a double barline, not an error (2026-12-06)', () => {
+    expect(errors('| C || D |')).toEqual([])
   })
 })
 

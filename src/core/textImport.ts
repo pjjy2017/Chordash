@@ -109,7 +109,7 @@ function cueOf(lyric: string): string {
 
 // --- conversion ---------------------------------------------------------------------------
 
-/** `| C | Am :|` → `C, Am :.` (repeats become `.:` / `:.`, `%` an empty bar, beat slashes dropped). */
+/** `| C | Am :|` → `C, Am :.` (repeats become `.:` / `:.`; `%` and `||` stay; beat slashes dropped). */
 function convertBarLine(line: string): { text: string; uncertain: number } {
   let uncertain = 0
   // Alternating [bar, barline, bar, barline, …, bar].
@@ -118,8 +118,10 @@ function convertBarLine(line: string): { text: string; uncertain: number } {
     if (i % 2 === 1) {
       if (piece === '||:' || piece === '|:') return '.:'
       if (piece === ':||' || piece === ':|') return ':.'
-      return ','
+      return piece === '||' ? '||' : ','
     }
+    // A bar of `%` is the one-bar repeat sign.
+    if (piece.trim() === '%') return '%'
     return words(piece)
       .map((w) => {
         const c = chordOut(w)
@@ -138,7 +140,7 @@ function convertBarLine(line: string): { text: string; uncertain: number } {
   // Commas stick to the bar before them; repeat marks stand apart: `.: C, Am :.`
   let text = ''
   for (const piece of out) text += piece === ',' ? ',' : (text ? ' ' : '') + piece
-  // An empty bar (`%`, `| |`) stays as the gap between barlines: `Gm6, :.` = Gm6 | (empty) :|
+  // An empty bar (`| |`) stays as the gap between barlines: `Gm6, :.` = Gm6 | (empty) :|
   return { text: text.replace(/ {2,}/g, ' '), uncertain }
 }
 
