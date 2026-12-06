@@ -492,8 +492,11 @@ class Parser {
       // `.` is the final barline, so `.:` (bar then dots) starts a repeat and `:.` ends one.
       else if (raw.startsWith(':.', i)) [barline, width] = ['repeatEnd', 2]
       else if (raw.startsWith('.:', i)) [barline, width] = ['repeatStart', 2]
+      // The single-line spellings of other charts (2026-12-06): `|: C, F :|`.
+      else if (raw.startsWith(':|', i)) [barline, width] = ['repeatEnd', 2]
+      else if (raw.startsWith('|:', i)) [barline, width] = ['repeatStart', 2]
       else if (raw.startsWith('||', i)) {
-        this.report('error', i, i + 2, '알 수 없는 마디선 || (반복은 ||: 와 :||)')
+        this.report('error', i, i + 2, '알 수 없는 마디선 || (반복은 |: 와 :|)')
         ;[barline, width] = ['plain', 2]
       } else if (c === '|' || c === ',') barline = 'plain'
       else if (c === '.') barline = 'final'

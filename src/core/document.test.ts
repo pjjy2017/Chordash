@@ -83,6 +83,26 @@ describe('bar lines', () => {
     expect(line.bars[3].repeatEnd).toBe(true)
     expect(line.bars[3].final).toBe(false)
   })
+  it('reads |: and :| as repeat start and end, like ||: and :|| (2026-12-06)', () => {
+    const { document, diagnostics } = parse('|: C, A-, F, G7 :|\n1. C, A- | F | G7 :|')
+    expect(diagnostics).toEqual([])
+    const [first, ending] = barLines(document)
+    expect(chordNames(first)).toEqual([['C'], ['Am'], ['F'], ['G7']])
+    expect(first.bars[0].repeatStart).toBe(true)
+    expect(first.bars[3].repeatEnd).toBe(true)
+    expect(ending.ending).toBe(1)
+    expect(ending.bars.map((b) => b.repeatEnd)).toEqual([false, false, false, true])
+  })
+  it('reads |: and :| in the middle of a line', () => {
+    const line = barLines(parse('C, D |: E, F :| G').document)[0]
+    expect(line.bars.map((b) => [b.repeatStart, b.repeatEnd])).toEqual([
+      [false, false],
+      [false, false],
+      [true, false],
+      [false, true],
+      [false, false]
+    ])
+  })
   it('mixes .: :. with commas and still reads a lone . as the final barline', () => {
     const line = barLines(parse('C, D .: E, F :. G.').document)[0]
     expect(line.bars.map((b) => [b.repeatStart, b.repeatEnd, b.final])).toEqual([
