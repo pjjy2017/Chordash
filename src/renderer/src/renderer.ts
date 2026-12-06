@@ -56,6 +56,7 @@ import { openPrintSettings, printOptions, printSettingsChanged } from './printSe
 import { openStage } from './stage'
 import { checkForUpdate, installUpdateCheck } from './updateCheck'
 import { openHelp } from './help'
+import { isMac, shortcutCommand } from './shortcuts'
 import exampleSong from '../../../examples/Chordash.chord?raw'
 import { installIcons } from './icons'
 import { buildPrintDocument, renderPages } from './preview'
@@ -353,11 +354,10 @@ async function saveWith(write: typeof platform.saveFile): Promise<boolean> {
     saved = await write(file, text)
   } finally {
     saving = false
-  }
-  if (!saved) {
+    // Not "저장 중…" any more, also when the save failed.
     reportState()
-    return false
   }
+  if (!saved) return false
   file = saved
   savedText = text
   savedAt = new Date()
@@ -815,7 +815,7 @@ function printedPagesHtml(): string {
 async function exportJpg(): Promise<void> {
   status.textContent = 'JPG 만드는 중…'
   const jpeg = await stackedJpeg(await sheetPictures(printedPagesHtml()))
-  const saved = await platform.saveExport(`${songName()}.jpg`, jpeg, 'image/jpeg')
+  const saved = await platform.saveExport(fileNameFor(songName(), '.jpg'), jpeg, 'image/jpeg')
   status.textContent = saved ? `JPG 저장: ${saved.name}` : ''
 }
 
@@ -845,14 +845,16 @@ async function shareAs(kind: ShareKind): Promise<void> {
       : jpegsToPdf(await sheetPictures(printedPagesHtml()))
     mime = 'application/pdf'
   }
-  const outcome = await platform.shareFile(`${name}.${kind}`, data, mime, name)
+  // A title like "AC/DC" would otherwise name a folder, not a file.
+  const fileName = fileNameFor(name, `.${kind}`)
+  const outcome = await platform.shareFile(fileName, data, mime, name)
   if (outcome === 'shown')
     showNotice(
-      `보낼 파일을 만들었어요(${name}.${kind}). 열린 폴더에서 카톡·메일 창으로 끌어다 놓으세요.`,
+      `보낼 파일을 만들었어요(${fileName}). 열린 폴더에서 카톡·메일 창으로 끌어다 놓으세요.`,
       []
     )
   else if (outcome === 'downloaded')
-    showNotice(`${name}.${kind}을(를) 내려받았어요. 카톡·메일에 첨부해 보내세요.`, [])
+    showNotice(`${fileName}을(를) 내려받았어요. 카톡·메일에 첨부해 보내세요.`, [])
   else hideNotice()
 }
 
@@ -1182,15 +1184,8 @@ async function openAbout(): Promise<void> {
   aboutDialog.showModal()
 }
 
-// Keyboard shortcuts (desktop, or Android with a hardware keyboard).
-const SHORTCUTS: Record<string, string> = {
-  n: 'new',
-  o: 'open',
-  s: 'save',
-  'shift+s': 'saveAs',
-  p: 'exportPdf',
-  h: 'replace'
-}
+// Keyboard shortcuts (desktop, or Android with a hardware keyboard); ⌘ on a Mac.
+const mac = isMac()
 window.addEventListener(
   'keydown',
   (e) => {
@@ -1208,8 +1203,7 @@ window.addEventListener(
       e.preventDefault()
       return
     }
-    if (!e.ctrlKey || e.altKey) return
-    const command = SHORTCUTS[(e.shiftKey ? 'shift+' : '') + e.key.toLowerCase()]
+    const command = shortcutCommand(e, mac)
     if (!command) return
     e.preventDefault()
     run(command)
