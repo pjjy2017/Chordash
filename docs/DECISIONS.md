@@ -426,3 +426,8 @@
 - **PDF 파일 이름 = 곡 제목**(사용자 요청): 웹(브라우저 인쇄 → PDF 저장)은 탭 제목을 파일 이름으로 쓰므로 인쇄하는 동안 탭 제목을 곡 제목으로. 모든 곳에서 윈도우가 못 쓰는 글자는 띄어쓰기로(core `fileNameFor`).
 - **"저장됨 14:32"**(사용자 요청): 곡 이름 옆 → 저장 단추 안, "저장" 글자 뒤.
 - 버전 1.8.1.
+
+## 2026-12-06 (Windows 설치 파일을 GitHub Actions에서 빌드)
+- **windows-release.yml**: `v`로 시작하는 태그를 올리면 GitHub의 Windows 기기에서 `npm test` → `build:win` → Releases에 setup.exe·.blockmap·latest.yml 업로드(앱 안 업데이트가 그대로 동작). 안드로이드 apk는 지금처럼 따로 올림.
+- **손으로 실행(Run workflow)**: 업로드 없이 설치 파일만 만들어 Actions 아티팩트로 남김(시험용).
+- 이유: 맥미니에서 개발하면서 Windows 빌드를 PC 없이 만들기 위해. 이 PR을 합친 뒤에는 Windows PC에서 같은 버전을 따로 올리지 않음(두 번 올라가지 않도록).
