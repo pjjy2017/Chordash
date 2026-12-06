@@ -107,7 +107,9 @@ const BARLINE_SYMBOLS: Record<string, string> = {
   '.': '‖',
   '.:': '‖:',
   '||:': '‖:',
+  '|:': '‖:',
   ':.': ':‖',
+  ':|': ':‖',
   ':||': ':‖'
 }
 
@@ -377,7 +379,21 @@ const chordLint = linter(
         from: whole ? line.from : offset(doc, d.line, d.from),
         to: whole ? line.to : offset(doc, d.line, d.to),
         severity: d.severity,
-        message: d.message
+        message: d.message,
+        // `Cmin7` → `Cm7`: a button in the tooltip writes the chord the Chordash way.
+        actions: d.fix
+          ? [
+              {
+                name: `고치기: ${d.fix.insert}`,
+                apply: (v, from) => {
+                  const fix = d.fix!
+                  v.dispatch({
+                    changes: { from, to: from + (fix.to - fix.from), insert: fix.insert }
+                  })
+                }
+              }
+            ]
+          : undefined
       }
     })
   },

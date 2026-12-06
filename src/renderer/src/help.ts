@@ -31,12 +31,14 @@ const GROUPS: Group[] = [
     rows: [
       { keys: [','], meaning: '마디선', show: '| , |', slots: 2 },
       { keys: ['.'], meaning: '끝 (마침줄)', show: '| , .', slots: 2 },
-      { keys: ['.:'], meaning: '반복 시작', show: '.: , |', slots: 2 },
-      { keys: [':.'], meaning: '반복 끝', show: '| , :.', slots: 2 },
+      { keys: ['.:'], meaning: '반복 시작 (|: 도 됨)', show: '.: , |', slots: 2 },
+      { keys: [':.'], meaning: '반복 끝 (:| 도 됨)', show: '| , :.', slots: 2 },
+      { keys: ['||'], meaning: '겹세로줄 (섹션 끝)', show: '| , ||', slots: 2 },
       { keys: ['1.'], meaning: '1번 엔딩 (줄 맨 앞)', show: '1. | , :.', slots: 2 },
       { keys: ['␣'], meaning: '한 마디에 코드 둘', show: 'C F', slots: 1 },
       { keys: ['␣', '␣'], meaning: '빈 박 (C␣␣F G = 2박 비움)', show: 'C  F G', slots: 1 },
       { keys: [',', ','], meaning: '빈 마디 (앞 코드 계속)', show: 'C, , F', slots: 3 },
+      { keys: ['%'], meaning: '한 마디 반복 (마디에 혼자)', show: 'C, %', slots: 2 },
       { keys: ['nc'], meaning: '코드 없음', show: 'nc', slots: 1 },
       {
         keys: ['<', '>'],
@@ -55,6 +57,7 @@ const GROUPS: Group[] = [
       { keys: ['o'], meaning: '디미니시', show: 'Co7', slots: 1 },
       { keys: ['+'], meaning: '오그멘티드', show: 'C+', slots: 1 },
       { keys: ['s'], meaning: 'sus4 (s2 = sus2)', show: 'C7s', slots: 1 },
+      { keys: ['5'], meaning: '파워코드 (근음+5도)', show: 'C5', slots: 1 },
       { keys: ['b', '#'], meaning: '플랫 · 샵', show: 'Bb, F#', slots: 2 },
       { keys: ['/'], meaning: '베이스 음', show: 'C/E', slots: 1 },
       { keys: ['1~7'], meaning: '도수 (C 키에서)', show: '2-7, 57', slots: 2 }

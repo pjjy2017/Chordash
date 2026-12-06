@@ -21,3 +21,27 @@ export function shortcutCommand(e: Keys, mac: boolean): string | null {
   if (!mod || e.altKey) return null
   return SHORTCUTS[(e.shiftKey ? 'shift+' : '') + e.key.toLowerCase()] ?? null
 }
+
+/** "Ctrl+Shift+S" written the Mac way, "⇧⌘S" (menus, button tips). */
+export const macKeys = (text: string): string =>
+  text.replace(/Ctrl\+Shift\+(\w)/g, '⇧⌘$1').replace(/Ctrl\+(\w)/g, '⌘$1')
+
+/** ⌘N (new window) and ⌘H (hide) belong to the Mac browser: a web page never gets them. */
+const BROWSER_ONLY = /Ctrl\+[NH]\b/
+
+/**
+ * On a Mac, shows ⌘ instead of Ctrl in the page's tips, menus and placeholders, and leaves out
+ * the shortcuts the browser keeps for itself.
+ */
+export function showMacKeys(root: ParentNode = document): void {
+  root.querySelectorAll<HTMLElement>('[title*="Ctrl"]').forEach((e) => {
+    e.title = macKeys(e.title.replace(/\s*\(Ctrl\+[NH]\)/, ''))
+  })
+  root.querySelectorAll<HTMLElement>('kbd').forEach((e) => {
+    if (BROWSER_ONLY.test(e.textContent ?? '')) e.remove()
+    else if (e.textContent?.includes('Ctrl')) e.textContent = macKeys(e.textContent)
+  })
+  root
+    .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[placeholder*="Ctrl"]')
+    .forEach((e) => (e.placeholder = macKeys(e.placeholder)))
+}

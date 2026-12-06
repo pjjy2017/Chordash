@@ -5,6 +5,7 @@
     "vitest.config.*",
     "vite.web.config.*",
     "vite.pdfjs.*",
+    "vite.offline.*",
     "capacitor.config.*",
     "src/main/**/*",
     "src/preload/**/*",

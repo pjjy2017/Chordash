@@ -396,6 +396,14 @@ textarea {
   font-weight: 600;
 }
 
+.status.has-issues {
+  cursor: pointer;
+}
+
+.status.has-issues:hover {
+  text-decoration: underline;
+}
+
 /* --- ⋯ menu -------------------------------------------------------------------- */
 
 .menu-wrap {
@@ -1401,8 +1409,23 @@ textarea {
     padding: 6px 8px;
   }
 
+  /* The song name gives way (…) before any button is pushed onto another line; it takes the
+     room the spacer has on wide screens. */
+  .brand {
+    flex: 1 1 0;
+  }
+
+  .toolbar > .spacer {
+    display: none;
+  }
+
   .doc-name {
-    max-width: 30vw;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .issue-badge {
+    flex-shrink: 0;
   }
 
   /* Files come from the "곡" tab and the menu; the sheet tools get their own row. */
@@ -1489,6 +1512,14 @@ textarea {
     font-weight: 700;
   }
 
+  /* A backdrop-filter makes the toolbar the box that position: fixed menus inside it are placed
+     in, which put the ⋯ and 보내기 menus above the top of the screen. Phones: no blur on the bar. */
+  .toolbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--surface) 96%, transparent);
+  }
+
   .menu {
     position: fixed;
     top: auto;
@@ -1521,6 +1552,31 @@ textarea {
 
   .save-button {
     padding: 0 8px;
+  }
+
+  /* Phones: "저장됨 14:32" would push the toolbar onto two lines; a mark on the button instead. */
+  .save-button .saved-at {
+    font-size: 0;
+  }
+
+  .save-button .saved-at::after {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .save-button .saved-at[data-state='saved']::after {
+    content: '✓';
+    color: #0d9488;
+  }
+
+  .save-button .saved-at[data-state='saving']::after {
+    content: '…';
+  }
+
+  .issue-badge:not([hidden]) {
+    min-width: 22px;
+    height: 22px;
+    line-height: 22px;
   }
 
   .account-button {
@@ -1565,12 +1621,43 @@ textarea {
   display: none;
 }
 
+.ck-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .ck-suggestions {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 6px;
   padding: 0 2px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* "키보드 내리기" at the end of the suggestion row. */
+.ck-hide {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  height: 30px;
+  padding: 0 8px;
+  color: var(--muted);
+  background: none;
+  border: none;
+}
+
+.ck-hide .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.ck-hide .icon + .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .ck-suggestions[hidden] {
@@ -1647,6 +1734,10 @@ textarea {
   text-align: center;
   background: var(--danger);
   border-radius: 999px;
+}
+
+.issue-badge {
+  cursor: pointer;
 }
 
 .issue-badge.warning {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shortcutCommand } from './shortcuts'
+import { macKeys, shortcutCommand } from './shortcuts'
 
 const key = (
   k: string,
@@ -33,5 +33,14 @@ describe('shortcutCommand', () => {
     expect(shortcutCommand(key('x', { ctrlKey: true }), false)).toBeNull()
     expect(shortcutCommand(key('s', { ctrlKey: true, altKey: true }), false)).toBeNull()
     expect(shortcutCommand(key('s', { ctrlKey: true, metaKey: true }), true)).toBeNull()
+  })
+})
+
+describe('macKeys', () => {
+  it('writes Ctrl shortcuts the Mac way', () => {
+    expect(macKeys('저장 (Ctrl+S)')).toBe('저장 (⌘S)')
+    expect(macKeys('Ctrl+Shift+S')).toBe('⇧⌘S')
+    expect(macKeys('여기에 붙여넣기 (Ctrl+V)')).toBe('여기에 붙여넣기 (⌘V)')
+    expect(macKeys('열기')).toBe('열기')
   })
 })

@@ -58,7 +58,7 @@ function chordHtml(item: ChordItem, theme: Theme): string {
   return `<span class="${classes.join(' ')}">${marks}${body}</span>`
 }
 
-type BarlineKind = 'plain' | 'final' | 'repeat-start' | 'repeat-end' | 'none'
+type BarlineKind = 'plain' | 'final' | 'double' | 'repeat-start' | 'repeat-end' | 'none'
 
 /**
  * Each bar draws its left barline, plus its right one when it is the last bar or the right side
@@ -95,16 +95,18 @@ function barHtml(
   const previous = index > 0 ? bars[index - 1] : null
   const left: BarlineKind = bar.repeatStart
     ? 'repeat-start'
-    : previous && (previous.final || previous.repeatEnd)
+    : previous && (previous.final || previous.repeatEnd || previous.double)
       ? 'none'
       : 'plain'
   const right: BarlineKind = bar.final
     ? 'final'
     : bar.repeatEnd
       ? 'repeat-end'
-      : index === bars.length - 1
-        ? 'plain'
-        : 'none'
+      : bar.double
+        ? 'double'
+        : index === bars.length - 1
+          ? 'plain'
+          : 'none'
   const dots =
     (bar.repeatStart ? '<span class="dots start"></span>' : '') +
     (bar.repeatEnd ? '<span class="dots end"></span>' : '')
@@ -112,6 +114,12 @@ function barHtml(
   const at = `data-line="${line}" data-from="${bar.from}" data-to="${bar.to}"`
   if (bar.rhythm) {
     return `<div class="bar has-rhythm" data-left="${left}" data-right="${right}" ${at}>${dots}${rhythmHtml(bar, theme)}</div>`
+  }
+  if (bar.simile) {
+    // `%`: the one-bar repeat sign — a slash between two dots, drawn with borders (prints anywhere).
+    const sign =
+      '<span class="simile" title="앞 마디 반복"><span class="simile-dot"></span><span class="simile-slash"></span><span class="simile-dot"></span></span>'
+    return `<div class="bar is-simile" data-left="${left}" data-right="${right}" ${at}>${dots}${sign}</div>`
   }
   // An empty beat takes a chord's room with nothing in it.
   const chords = bar.chords

@@ -55,6 +55,9 @@ export function chordParts(chord: Chord, style: ChordStyle): ChordParts {
     case 'sus2':
       sup = ext + chord.quality
       break
+    case 'power':
+      sup = '5'
+      break
   }
 
   if (chord.altered) sup += 'alt'

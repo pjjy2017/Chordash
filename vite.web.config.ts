@@ -4,6 +4,7 @@
 
 import { resolve } from 'path'
 import { defineConfig } from 'vite'
+import { offlineWorker } from './vite.offline'
 import { pdfjsAssets } from './vite.pdfjs'
 
 export default defineConfig({
@@ -11,7 +12,7 @@ export default defineConfig({
   // Relative paths, so the site works under https://<user>.github.io/<repo>/.
   base: './',
   // pdf.js files for the Android app's image/PDF import (the website itself has no AI).
-  plugins: [pdfjsAssets()],
+  plugins: [pdfjsAssets(), offlineWorker()],
   build: {
     outDir: resolve('dist-web'),
     emptyOutDir: true

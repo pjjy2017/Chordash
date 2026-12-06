@@ -4,8 +4,9 @@
 // phone keyboard back by themselves; "가" switches to it by hand for the current line.
 
 import { deleteCharBackward } from '@codemirror/commands'
-import { diatonicChords, type Key } from '../../core'
+import { diatonicChords, endBarEdit, suggestionText, type Key } from '../../core'
 import type { ChordEditor } from './editor'
+import { installIcons } from './icons'
 import { KEY_NAMES } from './keyNames'
 
 const ENABLED = 'chordash.chordKeyboard'
@@ -19,7 +20,7 @@ const TEXT_LINE = /^\s*(?:_|\^|l:|lyric:|title:|key:|\[|\{|\/\/|")/i
  */
 type KeyDef =
   [symbol: string, text: string] | { action: Action; label: string; sub?: string; wide?: number }
-type Action = 'text' | 'backspace' | 'space' | 'bar' | 'enter' | 'lyrics'
+type Action = 'text' | 'backspace' | 'space' | 'bar' | 'end' | 'enter' | 'lyrics'
 
 const typed = (symbol: string, text = symbol): KeyDef => [symbol, text]
 
@@ -41,7 +42,7 @@ const ROWS: KeyDef[][] = [
     { action: 'backspace', label: '⌫' },
     { action: 'space', label: '␣', sub: '띄움', wide: 1.4 },
     { action: 'bar', label: ',', sub: '마디', wide: 2.2 },
-    typed('.'),
+    { action: 'end', label: '.', sub: KEY_NAMES['.'] },
     { action: 'enter', label: '⏎' }
   ]
 ]
@@ -57,7 +58,23 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
   panel.hidden = true
   const suggestions = document.createElement('div')
   suggestions.className = 'ck-suggestions'
-  panel.append(suggestions)
+  // Like a phone keyboard's own: puts the keys away, so the 입력 / 악보 / 곡 tabs come back.
+  const hide = document.createElement('button')
+  hide.type = 'button'
+  hide.className = 'ck-hide'
+  hide.title = '키보드 내리기'
+  hide.setAttribute('aria-label', '키보드 내리기')
+  hide.innerHTML =
+    '<span class="icon" data-icon="keyboard"></span><span class="icon" data-icon="chevron-down"></span>'
+  installIcons(hide)
+  hide.addEventListener('pointerdown', (e) => {
+    e.preventDefault()
+    view.contentDOM.blur()
+  })
+  const top = document.createElement('div')
+  top.className = 'ck-top'
+  top.append(suggestions, hide)
+  panel.append(top)
   document.querySelector('.view-tabs')!.before(panel)
 
   let enabled = true
@@ -92,6 +109,18 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
         return type(' ')
       case 'bar':
         return type(', ')
+      case 'end': {
+        // 마디 then 끝: the dot replaces the barline just typed (no empty last bar).
+        const { head, empty } = view.state.selection.main
+        if (!empty) return type('.')
+        const { remove, insert } = endBarEdit(line.text.slice(0, head - line.from))
+        view.dispatch({
+          changes: { from: head - remove, to: head, insert },
+          selection: { anchor: head - remove + insert.length },
+          scrollIntoView: true
+        })
+        return
+      }
       case 'enter':
         return type('\n')
       case 'lyrics':
@@ -163,7 +192,9 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
         chip.textContent = s.label
         chip.addEventListener('pointerdown', (e) => {
           e.preventDefault()
-          type(s.input)
+          const head = view.state.selection.main.head
+          const line = view.state.doc.lineAt(head)
+          type(suggestionText(line.text.slice(0, head - line.from), s.input))
         })
         return chip
       })

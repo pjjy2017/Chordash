@@ -61,11 +61,11 @@ describe('sample: bar-line text (CP949)', () => {
         '',
         '[A]',
         '.: Cm7, F7, Bbmaj7, Ebmaj7',
-        'Am7b5, D7, Gm6, :.',
+        'Am7b5, D7, Gm6, % :.',
         '_ 여기는 가사 첫 줄 연습용',
         '[B]',
         'Am7b5, D7(b9), Gm, Gm',
-        'Cm7, F7, Bbmaj7, Ebmaj7',
+        'Cm7, F7, Bbmaj7, Ebmaj7 ||',
         ''
       ].join('\n')
     )

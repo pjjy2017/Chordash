@@ -83,6 +83,58 @@ describe('bar lines', () => {
     expect(line.bars[3].repeatEnd).toBe(true)
     expect(line.bars[3].final).toBe(false)
   })
+  it('reads |: and :| as repeat start and end, like ||: and :|| (2026-12-06)', () => {
+    const { document, diagnostics } = parse('|: C, A-, F, G7 :|\n1. C, A- | F | G7 :|')
+    expect(diagnostics).toEqual([])
+    const [first, ending] = barLines(document)
+    expect(chordNames(first)).toEqual([['C'], ['Am'], ['F'], ['G7']])
+    expect(first.bars[0].repeatStart).toBe(true)
+    expect(first.bars[3].repeatEnd).toBe(true)
+    expect(ending.ending).toBe(1)
+    expect(ending.bars.map((b) => b.repeatEnd)).toEqual([false, false, false, true])
+  })
+  it('reads || as a double barline (2026-12-06)', () => {
+    const { document, diagnostics } = parse('C, D || E, F ||')
+    expect(diagnostics).toEqual([])
+    const line = barLines(document)[0]
+    expect(chordNames(line)).toEqual([['C'], ['D'], ['E'], ['F']])
+    expect(line.bars.map((b) => b.double ?? false)).toEqual([false, true, false, true])
+    expect(line.bars.some((b) => b.final || b.repeatEnd)).toBe(false)
+  })
+  it('reads a || at the start of a line as a plain barline', () => {
+    const { document, diagnostics } = parse('|| C | D')
+    expect(diagnostics).toEqual([])
+    expect(barLines(document)[0].bars.map((b) => b.double ?? false)).toEqual([false, false])
+  })
+  it('still reads ||: and :|| as repeats', () => {
+    const line = barLines(parse('||: C, D :||').document)[0]
+    expect(line.bars.map((b) => [b.repeatStart, b.repeatEnd, b.double ?? false])).toEqual([
+      [true, false, false],
+      [false, true, false]
+    ])
+  })
+  it('reads a bar of % as the previous bar again (2026-12-06)', () => {
+    const { document, diagnostics } = parse('key: C\n\nC7, %, "Break" %, F')
+    expect(diagnostics).toEqual([])
+    const line = barLines(document)[0]
+    expect(line.bars.map((b) => b.simile ?? false)).toEqual([false, true, true, false])
+    expect(line.bars[1].chords).toEqual([])
+    expect(line.bars[2].texts).toEqual(['Break'])
+  })
+  it('keeps % in a chord as half-diminished, and % beside a chord is an error', () => {
+    expect(parse('key: C\n\nC%, 2%').diagnostics).toEqual([])
+    expect(errors('C, % F')).toEqual(['%(한 마디 반복)는 마디에 혼자 써요'])
+  })
+  it('reads |: and :| in the middle of a line', () => {
+    const line = barLines(parse('C, D |: E, F :| G').document)[0]
+    expect(line.bars.map((b) => [b.repeatStart, b.repeatEnd])).toEqual([
+      [false, false],
+      [false, false],
+      [true, false],
+      [false, true],
+      [false, false]
+    ])
+  })
   it('mixes .: :. with commas and still reads a lone . as the final barline', () => {
     const line = barLines(parse('C, D .: E, F :. G.').document)[0]
     expect(line.bars.map((b) => [b.repeatStart, b.repeatEnd, b.final])).toEqual([
@@ -170,8 +222,8 @@ describe('bar lines', () => {
   it('reports degrees without a key', () => {
     expect(errors('| 3 |')).toEqual(['key가 지정되지 않음'])
   })
-  it('rejects a bare ||', () => {
-    expect(errors('| C || D |')[0]).toMatch(/\|\|/)
+  it('reads a bare || between bars as a double barline, not an error (2026-12-06)', () => {
+    expect(errors('| C || D |')).toEqual([])
   })
 })
 
@@ -452,5 +504,43 @@ describe('part names of more than one letter (1.7.3)', () => {
   })
   it('still tells chords from parts', () => {
     expect(barLines(parse('C(b9), Bb').document)[0].part).toBeNull()
+  })
+})
+
+describe('suggested fixes for common spellings', () => {
+  it.each([
+    ['Cmin7', 'Cm7'],
+    ['Cmi7', 'Cm7'],
+    ['Cma7', 'Cmaj7'],
+    ['CΔ7', 'C^7'],
+    ['C°7', 'Co7'],
+    ['Cm7-5', 'Cm7b5'],
+    ['C7+9', 'C7#9'],
+    ['C7(-9)', 'C7(b9)'],
+    ['Cm(maj7)', 'CmM7'],
+    ['CmMaj7', 'CmM7'],
+    ['C-(^7)', 'C-^7'],
+    ['C(add9)', 'Cadd9'],
+    ['C6/9', 'C69'],
+    ['B♭7', 'Bb7'],
+    ['2min7', '2m7'],
+    ['Cm6/9', 'Cm69']
+  ])('%s → %s', (typed, fixed) => {
+    const line = `key: C\n\n${typed}, F`
+    const [d] = parse(line).diagnostics
+    expect(d.severity).toBe('error')
+    expect(d.fix).toEqual({ from: 0, to: typed.length, insert: fixed })
+  })
+  it('fixes only the chord, not its marks', () => {
+    const [d] = parse("key: C\n\nF, 'Cmin7*").diagnostics
+    expect(d.fix).toEqual({ from: 4, to: 9, insert: 'Cm7' })
+  })
+  it('offers nothing it cannot fix', () => {
+    for (const typed of ['Xq7', 'C7+', 'H7']) {
+      expect(parse(`${typed}, F`).diagnostics[0].fix).toBeUndefined()
+    }
+  })
+  it('leaves a degree with a minus as minor: 5-9 is not 5b9', () => {
+    expect(parse('key: C\n\n5-9, b7-9').diagnostics).toEqual([])
   })
 })

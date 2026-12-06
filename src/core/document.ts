@@ -1,6 +1,13 @@
 // Document parser: .chord text → document model + diagnostics (SYNTAX 1–3).
 
-import { parseChordSpec, resolveChord, type Chord, type ChordSpec } from './chord'
+import {
+  parseChord,
+  parseChordSpec,
+  resolveChord,
+  respellChord,
+  type Chord,
+  type ChordSpec
+} from './chord'
 import { parseKey, type Key } from './key'
 
 export interface Diagnostic {
@@ -11,6 +18,8 @@ export interface Diagnostic {
   to: number
   severity: 'error' | 'warning'
   message: string
+  /** A one-click fix: replace columns `from`–`to` of the line with `insert` (`Cmin7` → `Cm7`). */
+  fix?: { from: number; to: number; insert: string }
 }
 
 export interface ChordItem {
@@ -43,6 +52,10 @@ export interface Bar {
   repeatEnd: boolean
   /** Final barline (`.`) after this bar. */
   final: boolean
+  /** Double barline (`||`) after this bar (2026-12-06). */
+  double?: boolean
+  /** `%`: the previous bar again, drawn as the one-bar repeat sign (2026-12-06). No chords. */
+  simile?: boolean
   /** Texts shown above the bar: quoted in it (`"Break"`) or from a `^` line split into bars. */
   texts: string[]
   /** Lyric under this bar, from a `_` line split into bars (`_ 그대는, 어디에`). */
@@ -196,7 +209,7 @@ export function annotationCells(text: string): { whole: string } | { cells: stri
 }
 const MEMO = /^\{\s*([^:{}\s]*)\s*:\s*(.*?)\s*\}$/
 /** `|` and `,` are plain barlines, `.` is a final barline. */
-type Barline = 'plain' | 'repeatStart' | 'repeatEnd' | 'final'
+type Barline = 'plain' | 'repeatStart' | 'repeatEnd' | 'final' | 'double'
 
 // Ending at the start of a line, followed by more on the line: `1.`, `2.`, or the words `1end`,
 // `end1` (any case). A lone `1.` is a bar of degree 1 with a final barline; `1.:` is degree 1
@@ -213,8 +226,14 @@ class Parser {
   /** A `^` line split into bars, waiting for the bar line below it. */
   private pendingAbove: { cells: string[]; line: number; at: number; end: number } | null = null
 
-  report(severity: Diagnostic['severity'], from: number, to: number, message: string): void {
-    this.diagnostics.push({ line: this.lineNo, from, to, severity, message })
+  report(
+    severity: Diagnostic['severity'],
+    from: number,
+    to: number,
+    message: string,
+    fix?: Diagnostic['fix']
+  ): void {
+    this.diagnostics.push({ line: this.lineNo, from, to, severity, message, ...(fix && { fix }) })
   }
 
   private mark(kind: SyntaxKind, from: number, to: number): void {
@@ -477,10 +496,11 @@ class Parser {
       // `.` is the final barline, so `.:` (bar then dots) starts a repeat and `:.` ends one.
       else if (raw.startsWith(':.', i)) [barline, width] = ['repeatEnd', 2]
       else if (raw.startsWith('.:', i)) [barline, width] = ['repeatStart', 2]
-      else if (raw.startsWith('||', i)) {
-        this.report('error', i, i + 2, '알 수 없는 마디선 || (반복은 ||: 와 :||)')
-        ;[barline, width] = ['plain', 2]
-      } else if (c === '|' || c === ',') barline = 'plain'
+      // The single-line spellings of other charts (2026-12-06): `|: C, F :|`.
+      else if (raw.startsWith(':|', i)) [barline, width] = ['repeatEnd', 2]
+      else if (raw.startsWith('|:', i)) [barline, width] = ['repeatStart', 2]
+      else if (raw.startsWith('||', i)) [barline, width] = ['double', 2]
+      else if (c === '|' || c === ',') barline = 'plain'
       else if (c === '.') barline = 'final'
 
       if (barline !== null) {
@@ -626,7 +646,14 @@ class Parser {
     let rhythm: RhythmStep[][] | undefined
     // Where the last chord ended: the spaces after it, up to the next chord, count beats.
     let lastChordEnd: number | null = null
+    /** Where a `%` (one-bar repeat) stands in the bar. */
+    let simile: number | null = null
     for (let m = token.exec(content); m; m = token.exec(content)) {
+      if (m[0] === '%') {
+        simile = from + m.index
+        this.mark('mark', simile, simile + 1)
+        continue
+      }
       if (m[0].startsWith('<')) {
         // Stop time: the bar in 16th-note steps (1.8.1).
         if (rhythm || chords.length) {
@@ -669,6 +696,10 @@ class Parser {
       lastChordEnd = m.index + m[0].length
       chords.push(chord)
     }
+    if (simile !== null && (chords.length || rhythm)) {
+      this.report('error', simile, simile + 1, '%(한 마디 반복)는 마디에 혼자 써요')
+      simile = null
+    }
     return {
       chords,
       texts,
@@ -676,6 +707,8 @@ class Parser {
       repeatStart: left === 'repeatStart',
       repeatEnd: right === 'repeatEnd',
       final: right === 'final',
+      ...(right === 'double' ? { double: true } : {}),
+      ...(simile !== null ? { simile: true } : {}),
       from,
       to,
       ...(rhythm ? { rhythm } : {})
@@ -780,7 +813,16 @@ class Parser {
     if (resolved.ok) item.chord = resolved.value
     else {
       item.error = resolved.error.message
-      this.report('error', item.from, Math.max(item.to, item.from + 1), resolved.error.message)
+      // A common spelling from other charts (`Cmin7`) gets a one-click fix to ours (`Cm7`).
+      const better = respellChord(source)
+      const fixable = better !== null && parseChord(better, this.currentKey).ok
+      this.report(
+        'error',
+        item.from,
+        Math.max(item.to, item.from + 1),
+        resolved.error.message,
+        fixable ? { from: item.from, to: item.to, insert: better } : undefined
+      )
     }
     return item
   }

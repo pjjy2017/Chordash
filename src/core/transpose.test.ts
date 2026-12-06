@@ -85,6 +85,9 @@ describe('transpositionEdits (원본에 적용)', () => {
   it('writes roots in capitals so a lowercase b never turns into a degree', () => {
     expect(applyTo('key: C\nc7', 'B')).toBe('key: B\nB7')
   })
+  it('moves power chords (C5/G → D5/A)', () => {
+    expect(applyTo('key: C\nC5/G, 45', 'D')).toBe('key: D\nD5/A, 45')
+  })
   it('in a line range, writes degrees out as notes and keeps the keys', () => {
     expect(applyTo('key: F\nBb^7, 2-7\nBb^7, 2-7', 'G', { from: 3, to: 3 })).toBe(
       'key: F\nBb^7, 2-7\nC^7, A-7'

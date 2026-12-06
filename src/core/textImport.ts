@@ -7,7 +7,7 @@
 // Guesses are marked with `?` for review: a `?` at the end of a line whose bars were guessed
 // (one chord = one bar), and `?` before a chord that could not be read.
 
-import { parseChordSpec } from './chord'
+import { parseChordSpec, respellChord } from './chord'
 import { parseKey } from './key'
 
 export type ImportFormat = 'bars' | 'chords-over-lyrics' | 'chordpro' | 'unknown'
@@ -36,24 +36,11 @@ export interface ImportResult {
  */
 export function normalizeChord(token: string): string | null {
   if (/^n\.?c\.?$/i.test(token)) return 'nc'
-  let t = token
-    .replace(/♭/g, 'b')
-    // The minus sign of printed charts (C−7), as typed: C-7.
-    .replace(/−/g, '-')
-    .replace(/♯/g, '#')
-    .replace(/[△Δ]/g, '^')
-    .replace(/°/g, 'o')
-    .replace(/^([a-g])/, (c) => c.toUpperCase())
+  const t = token.replace(/^([a-g])/, (c) => c.toUpperCase())
   if (!/^[A-G]/.test(t)) return null
-  t = t
-    .replace(/m\((?:maj|M|Δ|\^)7\)/, 'mM7')
-    .replace(/\((add\d+)\)/, '$1')
-    .replace(/6\/9/, '69')
-    .replace(/min(?=\d|$|\/|\(|[b#])/, 'm')
-    .replace(/(\d)-(5|9|13)/g, '$1b$2')
-    .replace(/(\d)\+(5|9|11)/g, '$1#$2')
-  const spec = parseChordSpec(t)
-  return spec.ok && spec.value.root.kind === 'note' ? t : null
+  const out = respellChord(t) ?? t
+  const spec = parseChordSpec(out)
+  return spec.ok && spec.value.root.kind === 'note' ? out : null
 }
 
 /** True when a word looks like a chord (used to tell chord lines from lyrics). */
@@ -122,7 +109,7 @@ function cueOf(lyric: string): string {
 
 // --- conversion ---------------------------------------------------------------------------
 
-/** `| C | Am :|` → `C, Am :.` (repeats become `.:` / `:.`, `%` an empty bar, beat slashes dropped). */
+/** `| C | Am :|` → `C, Am :.` (repeats become `.:` / `:.`; `%` and `||` stay; beat slashes dropped). */
 function convertBarLine(line: string): { text: string; uncertain: number } {
   let uncertain = 0
   // Alternating [bar, barline, bar, barline, …, bar].
@@ -131,8 +118,10 @@ function convertBarLine(line: string): { text: string; uncertain: number } {
     if (i % 2 === 1) {
       if (piece === '||:' || piece === '|:') return '.:'
       if (piece === ':||' || piece === ':|') return ':.'
-      return ','
+      return piece === '||' ? '||' : ','
     }
+    // A bar of `%` is the one-bar repeat sign.
+    if (piece.trim() === '%') return '%'
     return words(piece)
       .map((w) => {
         const c = chordOut(w)
@@ -151,7 +140,7 @@ function convertBarLine(line: string): { text: string; uncertain: number } {
   // Commas stick to the bar before them; repeat marks stand apart: `.: C, Am :.`
   let text = ''
   for (const piece of out) text += piece === ',' ? ',' : (text ? ' ' : '') + piece
-  // An empty bar (`%`, `| |`) stays as the gap between barlines: `Gm6, :.` = Gm6 | (empty) :|
+  // An empty bar (`| |`) stays as the gap between barlines: `Gm6, :.` = Gm6 | (empty) :|
   return { text: text.replace(/ {2,}/g, ' '), uncertain }
 }
 

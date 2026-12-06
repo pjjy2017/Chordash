@@ -275,6 +275,53 @@ body {
   border-right: calc(var(--barline-w) * 1.7) solid #111;
 }
 
+/* Double barline (`||`, 2026-12-06): two thin lines, ending at the bar edge. */
+.bar[data-right='double']::after {
+  content: '';
+  right: calc(var(--barline-w) / -2);
+  width: calc(var(--barline-w) * 3);
+  border-left: calc(var(--barline-w) * 0.7) solid #111;
+  border-right: calc(var(--barline-w) * 0.7) solid #111;
+}
+
+/* One-bar repeat (`%`): dot, slash, dot — centred in the bar. */
+.bar.is-simile {
+  justify-content: center;
+}
+
+.simile {
+  position: relative;
+  width: 7mm;
+  height: 6mm;
+}
+
+.simile-slash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 7.4mm;
+  border-left: 1.3mm solid #111;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.simile-dot {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 0.6mm solid #111;
+  border-radius: 50%;
+}
+
+.simile-dot:first-child {
+  left: 0.6mm;
+  top: 0.6mm;
+}
+
+.simile-dot:last-child {
+  right: 0.6mm;
+  bottom: 0.6mm;
+}
+
 /* Repeat start: thick + thin, starting at the bar edge. */
 .bar[data-left='repeat-start']::before {
   content: '';
