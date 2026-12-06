@@ -4,7 +4,7 @@
 // phone keyboard back by themselves; "가" switches to it by hand for the current line.
 
 import { deleteCharBackward } from '@codemirror/commands'
-import { diatonicChords, type Key } from '../../core'
+import { diatonicChords, suggestionText, type Key } from '../../core'
 import type { ChordEditor } from './editor'
 import { KEY_NAMES } from './keyNames'
 
@@ -163,7 +163,9 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
         chip.textContent = s.label
         chip.addEventListener('pointerdown', (e) => {
           e.preventDefault()
-          type(s.input)
+          const head = view.state.selection.main.head
+          const line = view.state.doc.lineAt(head)
+          type(suggestionText(line.text.slice(0, head - line.from), s.input))
         })
         return chip
       })

@@ -108,6 +108,7 @@ function reportState(): void {
   // Saved as it is now: when, small. Gone again with the next change.
   if (!saving) {
     savedAtLabel.hidden = dirty || savedAt === null
+    savedAtLabel.dataset.state = 'saved'
     if (savedAt) savedAtLabel.textContent = `저장됨 ${clock(savedAt)}`
   }
 }
@@ -121,14 +122,50 @@ const clock = (d: Date): string =>
 
 const issueBadge = $<HTMLElement>('issue-badge')
 
+/**
+ * The badge goes to the problems one after another (1.8.2): phones have no status text and no
+ * hover, so this is where they read what is wrong.
+ */
+function goToNextIssue(): void {
+  const { diagnostics } = editor.parsed()
+  if (!diagnostics.length) return
+  const doc = editor.view.state.doc
+  const at = (d: (typeof diagnostics)[number]): number =>
+    doc.line(Math.min(d.line, doc.lines)).from + d.from
+  const sorted = [...diagnostics].sort((a, b) => at(a) - at(b))
+  const cursor = editor.view.state.selection.main.from
+  const next = sorted.find((d) => at(d) > cursor) ?? sorted[0]
+  const from = at(next)
+  const to = Math.min(
+    doc.line(Math.min(next.line, doc.lines)).to,
+    from + Math.max(1, next.to - next.from)
+  )
+  showView('editor')
+  editor.view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true })
+  editor.view.focus()
+  const kind = next.severity === 'error' ? '오류' : '경고'
+  const place = sorted.length > 1 ? ` (${sorted.indexOf(next) + 1}/${sorted.length})` : ''
+  // The words themselves, not a line number: the editor hides the title and key lines.
+  const words = doc.sliceString(from, to).trim()
+  showNotice(`${kind}${place}: ${next.message}${words ? ` — ${words}` : ''}`, [])
+}
+
+issueBadge.addEventListener('click', goToNextIssue)
+issueBadge.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    goToNextIssue()
+  }
+})
+
 /** Phones hide the status text, so a small badge by the song name counts problems (1.3). */
 function showIssues(errors: number, warnings: number): void {
   issueBadge.hidden = errors + warnings === 0
   issueBadge.textContent = String(errors || warnings)
   issueBadge.classList.toggle('warning', errors === 0)
-  issueBadge.title = [errors && `오류 ${errors}`, warnings && `경고 ${warnings}`]
-    .filter(Boolean)
-    .join(' · ')
+  issueBadge.title =
+    [errors && `오류 ${errors}`, warnings && `경고 ${warnings}`].filter(Boolean).join(' · ') +
+    ' — 눌러서 보기'
 }
 
 // --- preview -----------------------------------------------------------------
@@ -348,6 +385,7 @@ async function saveWith(write: typeof platform.saveFile): Promise<boolean> {
   // Saving to Drive takes a moment: say so, then when it is done.
   saving = true
   savedAtLabel.textContent = '저장 중…'
+  savedAtLabel.dataset.state = 'saving'
   savedAtLabel.hidden = false
   let saved: FileRef | null
   try {

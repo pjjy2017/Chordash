@@ -25,3 +25,12 @@ export function diatonicChords(key: Key): Suggestion[] {
     return { input: noteText(root) + quality, label: formatNote(root) + QUALITY[quality] }
   })
 }
+
+/**
+ * What a suggestion key types, given the line before the cursor: right after another chord it
+ * starts a new bar first (`, `), so suggestions tapped one after another make one chord per bar.
+ * After a space, a barline, a repeat sign or a part mark it types the chord alone.
+ */
+export function suggestionText(before: string, input: string): string {
+  return /[^\s,.|:)[\]]$/.test(before) ? `, ${input}` : input
+}

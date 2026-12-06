@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from './document'
-import { diatonicChords } from './diatonic'
+import { diatonicChords, suggestionText } from './diatonic'
 import { parseKey } from './key'
 
 const inputs = (key: string): string[] => diatonicChords(parseKey(key)!).map((s) => s.input)
@@ -32,5 +32,23 @@ describe('diatonicChords', () => {
       const text = `key: ${key}\n${inputs(key).join(', ')}`
       expect(parse(text).diagnostics).toEqual([])
     }
+  })
+})
+
+describe('suggestionText (phone suggestion keys)', () => {
+  it('starts a new bar right after a chord', () => {
+    expect(suggestionText('C-7', 'F7')).toBe(', F7')
+    expect(suggestionText("[A]\nC-7 'D7*", 'G-7')).toBe(', G-7')
+  })
+
+  it('types the chord alone after a space, a barline or at the start', () => {
+    expect(suggestionText('', 'F7')).toBe('F7')
+    expect(suggestionText('C-7, ', 'F7')).toBe('F7')
+    expect(suggestionText('C-7 ', 'F7')).toBe('F7')
+    expect(suggestionText('C-7,', 'F7')).toBe('F7')
+    expect(suggestionText('.:', 'F7')).toBe('F7')
+    expect(suggestionText('a)', 'F7')).toBe('F7')
+    expect(suggestionText('Intro]', 'F7')).toBe('F7')
+    expect(suggestionText('G-.', 'F7')).toBe('F7')
   })
 })
