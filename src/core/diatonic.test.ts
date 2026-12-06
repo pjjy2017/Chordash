@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from './document'
-import { diatonicChords, suggestionText } from './diatonic'
+import { diatonicChords, endBarEdit, suggestionText } from './diatonic'
 import { parseKey } from './key'
 
 const inputs = (key: string): string[] => diatonicChords(parseKey(key)!).map((s) => s.input)
@@ -50,5 +50,27 @@ describe('suggestionText (phone suggestion keys)', () => {
     expect(suggestionText('a)', 'F7')).toBe('F7')
     expect(suggestionText('Intro]', 'F7')).toBe('F7')
     expect(suggestionText('G-.', 'F7')).toBe('F7')
+  })
+})
+
+describe('endBarEdit (phone 끝 key)', () => {
+  it('turns the barline just typed into the final barline', () => {
+    // 마디 then 끝 used to leave an empty bar: `C, F, ` + `.` = C | F | (empty) ‖
+    expect(endBarEdit('C, F, ')).toEqual({ remove: 2, insert: '.' })
+    expect(endBarEdit('C, F,')).toEqual({ remove: 1, insert: '.' })
+    expect(endBarEdit('C | F | ')).toEqual({ remove: 3, insert: '.' })
+  })
+  it('types a plain dot anywhere else', () => {
+    expect(endBarEdit('C, F')).toEqual({ remove: 0, insert: '.' })
+    expect(endBarEdit('C, F ')).toEqual({ remove: 0, insert: '.' })
+    expect(endBarEdit('')).toEqual({ remove: 0, insert: '.' })
+  })
+  it('keeps an empty bar the user made on purpose', () => {
+    expect(endBarEdit('C, , ')).toEqual({ remove: 0, insert: '.' })
+  })
+  it('leaves commas inside quotes and stop time alone', () => {
+    expect(endBarEdit('C, "Drum fill, ')).toEqual({ remove: 0, insert: '.' })
+    expect(endBarEdit('C, <1C7, ')).toEqual({ remove: 0, insert: '.' })
+    expect(endBarEdit('C7(b9, ')).toEqual({ remove: 0, insert: '.' })
   })
 })

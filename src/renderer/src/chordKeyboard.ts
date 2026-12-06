@@ -4,7 +4,7 @@
 // phone keyboard back by themselves; "가" switches to it by hand for the current line.
 
 import { deleteCharBackward } from '@codemirror/commands'
-import { diatonicChords, suggestionText, type Key } from '../../core'
+import { diatonicChords, endBarEdit, suggestionText, type Key } from '../../core'
 import type { ChordEditor } from './editor'
 import { installIcons } from './icons'
 import { KEY_NAMES } from './keyNames'
@@ -20,7 +20,7 @@ const TEXT_LINE = /^\s*(?:_|\^|l:|lyric:|title:|key:|\[|\{|\/\/|")/i
  */
 type KeyDef =
   [symbol: string, text: string] | { action: Action; label: string; sub?: string; wide?: number }
-type Action = 'text' | 'backspace' | 'space' | 'bar' | 'enter' | 'lyrics'
+type Action = 'text' | 'backspace' | 'space' | 'bar' | 'end' | 'enter' | 'lyrics'
 
 const typed = (symbol: string, text = symbol): KeyDef => [symbol, text]
 
@@ -42,7 +42,7 @@ const ROWS: KeyDef[][] = [
     { action: 'backspace', label: '⌫' },
     { action: 'space', label: '␣', sub: '띄움', wide: 1.4 },
     { action: 'bar', label: ',', sub: '마디', wide: 2.2 },
-    typed('.'),
+    { action: 'end', label: '.', sub: KEY_NAMES['.'] },
     { action: 'enter', label: '⏎' }
   ]
 ]
@@ -109,6 +109,18 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
         return type(' ')
       case 'bar':
         return type(', ')
+      case 'end': {
+        // 마디 then 끝: the dot replaces the barline just typed (no empty last bar).
+        const { head, empty } = view.state.selection.main
+        if (!empty) return type('.')
+        const { remove, insert } = endBarEdit(line.text.slice(0, head - line.from))
+        view.dispatch({
+          changes: { from: head - remove, to: head, insert },
+          selection: { anchor: head - remove + insert.length },
+          scrollIntoView: true
+        })
+        return
+      }
       case 'enter':
         return type('\n')
       case 'lyrics':

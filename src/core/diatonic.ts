@@ -34,3 +34,21 @@ export function diatonicChords(key: Key): Suggestion[] {
 export function suggestionText(before: string, input: string): string {
   return /[^\s,.|:)[\]]$/.test(before) ? `, ${input}` : input
 }
+
+/**
+ * The phone keyboard's 끝 (`.`) key. Right after a barline (`C, F, ` — 마디 then 끝) it replaces
+ * that barline, so the line ends on the bar just typed instead of an empty one (`C, F.`).
+ * A barline after an empty bar (`C, , `), and commas inside quotes, `< >` or `( )`, stay.
+ */
+export function endBarEdit(before: string): { remove: number; insert: string } {
+  const line = before.slice(before.lastIndexOf('\n') + 1)
+  const plain = { remove: 0, insert: '.' }
+  const open = (o: string, c: string): boolean => line.split(o).length > line.split(c).length
+  if ((line.split('"').length - 1) % 2 === 1 || open('<', '>') || open('(', ')')) return plain
+  const m = /\s*[,|]\s*$/.exec(line)
+  if (!m) return plain
+  const bar = line.slice(0, m.index).trimEnd()
+  // Nothing typed in the bar before it: an empty bar the user meant (or the line start).
+  if (bar === '' || /[,|]$/.test(bar)) return plain
+  return { remove: m[0].length, insert: '.' }
+}
