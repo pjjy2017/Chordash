@@ -245,6 +245,37 @@ export function resolveChord(spec: ChordSpec, key: Key | null): Result<Chord> {
   return { ok: true, value: { ...spec, root: root.value, bass } }
 }
 
+/**
+ * A chord written the way other charts write it → the same chord in Chordash input, or null when
+ * the text is already fine or cannot be fixed: `Cmin7` → `Cm7`, `C△7` → `C^7`, `Cm7-5` → `Cm7b5`,
+ * `C7(+9)` → `C7(#9)`, `Am(maj7)` → `AmM7`, `C(add9)` → `Cadd9`, `C6/9` → `C69`, `B♭7` → `Bb7`.
+ * Used by text import and by the editor's "고치기" suggestion; the syntax itself is unchanged.
+ */
+export function respellChord(text: string): string | null {
+  const t = text
+    .replace(/♭/g, 'b')
+    .replace(/♯/g, '#')
+    // The minus sign of printed charts (C−7), as typed: C-7.
+    .replace(/−/g, '-')
+    .replace(/[△Δ]/g, '^')
+    .replace(/°/g, 'o')
+  // The root stays as typed (`5-9` is a minor 9 on degree 5, `b7` a flat degree).
+  const root = /^(?:[#b][1-7]|[1-7]|[A-Ga-g][#b]?)/.exec(t)?.[0] ?? ''
+  const rest = t
+    .slice(root.length)
+    .replace(/^m\((?:maj|M|\^)7\)/, 'mM7')
+    .replace(/^-\((?:maj|M|\^)7\)/, '-^7')
+    .replace(/^m[Mm]aj7/, 'mM7')
+    .replace(/\((add\d+)\)/, '$1')
+    .replace(/6\/9/, '69')
+    .replace(/^mi(?:n)?(?=\d|$|\/|\(|[b#^s])/, 'm')
+    .replace(/^ma(?=\d)/, 'maj')
+    .replace(/([\d(,])-(5|9|13)/g, '$1b$2')
+    .replace(/([\d(,])\+(5|9|11)/g, '$1#$2')
+  const fixed = root + rest
+  return fixed !== text && parseChordSpec(fixed).ok ? fixed : null
+}
+
 /** Parses and resolves in one step. */
 export function parseChord(text: string, key: Key | null): Result<Chord> {
   const spec = parseChordSpec(text)

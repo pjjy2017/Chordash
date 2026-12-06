@@ -147,10 +147,37 @@ function goToNextIssue(): void {
   const place = sorted.length > 1 ? ` (${sorted.indexOf(next) + 1}/${sorted.length})` : ''
   // The words themselves, not a line number: the editor hides the title and key lines.
   const words = doc.sliceString(from, to).trim()
-  showNotice(`${kind}${place}: ${next.message}${words ? ` — ${words}` : ''}`, [])
+  const fix = next.fix
+  showNotice(
+    `${kind}${place}: ${next.message}${words ? ` — ${words}` : ''}`,
+    fix
+      ? [
+          {
+            label: `고치기: ${fix.insert}`,
+            primary: true,
+            run: () => {
+              const line = editor.view.state.doc.line(Math.min(next.line, doc.lines))
+              editor.change({
+                from: line.from + fix.from,
+                to: line.from + fix.to,
+                insert: fix.insert
+              })
+              editor.view.focus()
+              // Straight on to the next problem, if any is left.
+              if (!editor.parsed().diagnostics.length) return true
+              goToNextIssue()
+              return false
+            }
+          }
+        ]
+      : []
+  )
 }
 
 issueBadge.addEventListener('click', goToNextIssue)
+status.addEventListener('click', () => {
+  if (status.classList.contains('has-issues')) goToNextIssue()
+})
 issueBadge.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
@@ -186,6 +213,9 @@ function renderPreview(): void {
     .filter(Boolean)
     .join(' · ')
   status.classList.toggle('has-errors', errors > 0)
+  // Wide screens: the count itself goes to the next problem, like the phone badge.
+  status.classList.toggle('has-issues', diagnostics.length > 0)
+  status.title = diagnostics.length ? '눌러서 보기' : ''
   showIssues(errors, warnings)
   reportState()
   // The sheet was drawn again: mark the cursor's bar on the new one.

@@ -1,6 +1,13 @@
 // Document parser: .chord text → document model + diagnostics (SYNTAX 1–3).
 
-import { parseChordSpec, resolveChord, type Chord, type ChordSpec } from './chord'
+import {
+  parseChord,
+  parseChordSpec,
+  resolveChord,
+  respellChord,
+  type Chord,
+  type ChordSpec
+} from './chord'
 import { parseKey, type Key } from './key'
 
 export interface Diagnostic {
@@ -11,6 +18,8 @@ export interface Diagnostic {
   to: number
   severity: 'error' | 'warning'
   message: string
+  /** A one-click fix: replace columns `from`–`to` of the line with `insert` (`Cmin7` → `Cm7`). */
+  fix?: { from: number; to: number; insert: string }
 }
 
 export interface ChordItem {
@@ -213,8 +222,14 @@ class Parser {
   /** A `^` line split into bars, waiting for the bar line below it. */
   private pendingAbove: { cells: string[]; line: number; at: number; end: number } | null = null
 
-  report(severity: Diagnostic['severity'], from: number, to: number, message: string): void {
-    this.diagnostics.push({ line: this.lineNo, from, to, severity, message })
+  report(
+    severity: Diagnostic['severity'],
+    from: number,
+    to: number,
+    message: string,
+    fix?: Diagnostic['fix']
+  ): void {
+    this.diagnostics.push({ line: this.lineNo, from, to, severity, message, ...(fix && { fix }) })
   }
 
   private mark(kind: SyntaxKind, from: number, to: number): void {
@@ -780,7 +795,16 @@ class Parser {
     if (resolved.ok) item.chord = resolved.value
     else {
       item.error = resolved.error.message
-      this.report('error', item.from, Math.max(item.to, item.from + 1), resolved.error.message)
+      // A common spelling from other charts (`Cmin7`) gets a one-click fix to ours (`Cm7`).
+      const better = respellChord(source)
+      const fixable = better !== null && parseChord(better, this.currentKey).ok
+      this.report(
+        'error',
+        item.from,
+        Math.max(item.to, item.from + 1),
+        resolved.error.message,
+        fixable ? { from: item.from, to: item.to, insert: better } : undefined
+      )
     }
     return item
   }

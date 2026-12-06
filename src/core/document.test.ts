@@ -454,3 +454,41 @@ describe('part names of more than one letter (1.7.3)', () => {
     expect(barLines(parse('C(b9), Bb').document)[0].part).toBeNull()
   })
 })
+
+describe('suggested fixes for common spellings', () => {
+  it.each([
+    ['Cmin7', 'Cm7'],
+    ['Cmi7', 'Cm7'],
+    ['Cma7', 'Cmaj7'],
+    ['CΔ7', 'C^7'],
+    ['C°7', 'Co7'],
+    ['Cm7-5', 'Cm7b5'],
+    ['C7+9', 'C7#9'],
+    ['C7(-9)', 'C7(b9)'],
+    ['Cm(maj7)', 'CmM7'],
+    ['CmMaj7', 'CmM7'],
+    ['C-(^7)', 'C-^7'],
+    ['C(add9)', 'Cadd9'],
+    ['C6/9', 'C69'],
+    ['B♭7', 'Bb7'],
+    ['2min7', '2m7'],
+    ['Cm6/9', 'Cm69']
+  ])('%s → %s', (typed, fixed) => {
+    const line = `key: C\n\n${typed}, F`
+    const [d] = parse(line).diagnostics
+    expect(d.severity).toBe('error')
+    expect(d.fix).toEqual({ from: 0, to: typed.length, insert: fixed })
+  })
+  it('fixes only the chord, not its marks', () => {
+    const [d] = parse("key: C\n\nF, 'Cmin7*").diagnostics
+    expect(d.fix).toEqual({ from: 4, to: 9, insert: 'Cm7' })
+  })
+  it('offers nothing it cannot fix', () => {
+    for (const typed of ['Xq7', 'C7+', 'H7']) {
+      expect(parse(`${typed}, F`).diagnostics[0].fix).toBeUndefined()
+    }
+  })
+  it('leaves a degree with a minus as minor: 5-9 is not 5b9', () => {
+    expect(parse('key: C\n\n5-9, b7-9').diagnostics).toEqual([])
+  })
+})
