@@ -1613,12 +1613,43 @@ textarea {
   display: none;
 }
 
+.ck-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .ck-suggestions {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 6px;
   padding: 0 2px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* "키보드 내리기" at the end of the suggestion row. */
+.ck-hide {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  height: 30px;
+  padding: 0 8px;
+  color: var(--muted);
+  background: none;
+  border: none;
+}
+
+.ck-hide .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.ck-hide .icon + .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .ck-suggestions[hidden] {

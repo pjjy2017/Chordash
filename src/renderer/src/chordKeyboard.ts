@@ -6,6 +6,7 @@
 import { deleteCharBackward } from '@codemirror/commands'
 import { diatonicChords, suggestionText, type Key } from '../../core'
 import type { ChordEditor } from './editor'
+import { installIcons } from './icons'
 import { KEY_NAMES } from './keyNames'
 
 const ENABLED = 'chordash.chordKeyboard'
@@ -57,7 +58,23 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
   panel.hidden = true
   const suggestions = document.createElement('div')
   suggestions.className = 'ck-suggestions'
-  panel.append(suggestions)
+  // Like a phone keyboard's own: puts the keys away, so the 입력 / 악보 / 곡 tabs come back.
+  const hide = document.createElement('button')
+  hide.type = 'button'
+  hide.className = 'ck-hide'
+  hide.title = '키보드 내리기'
+  hide.setAttribute('aria-label', '키보드 내리기')
+  hide.innerHTML =
+    '<span class="icon" data-icon="keyboard"></span><span class="icon" data-icon="chevron-down"></span>'
+  installIcons(hide)
+  hide.addEventListener('pointerdown', (e) => {
+    e.preventDefault()
+    view.contentDOM.blur()
+  })
+  const top = document.createElement('div')
+  top.className = 'ck-top'
+  top.append(suggestions, hide)
+  panel.append(top)
   document.querySelector('.view-tabs')!.before(panel)
 
   let enabled = true
