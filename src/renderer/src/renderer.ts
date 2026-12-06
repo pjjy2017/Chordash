@@ -56,7 +56,7 @@ import { openPrintSettings, printOptions, printSettingsChanged } from './printSe
 import { openStage } from './stage'
 import { checkForUpdate, installUpdateCheck } from './updateCheck'
 import { openHelp } from './help'
-import { isMac, shortcutCommand } from './shortcuts'
+import { isMac, shortcutCommand, showMacKeys } from './shortcuts'
 import exampleSong from '../../../examples/Chordash.chord?raw'
 import { installIcons } from './icons'
 import { buildPrintDocument, renderPages } from './preview'
@@ -1186,6 +1186,7 @@ async function openAbout(): Promise<void> {
 
 // Keyboard shortcuts (desktop, or Android with a hardware keyboard); ⌘ on a Mac.
 const mac = isMac()
+if (mac) showMacKeys()
 window.addEventListener(
   'keydown',
   (e) => {
