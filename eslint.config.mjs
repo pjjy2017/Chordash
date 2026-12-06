@@ -19,6 +19,14 @@ export default defineConfig(
   { ignores: ['**/node_modules', '**/dist', '**/out', '**/dist-web'] },
   tseslint.configs.recommended,
   {
+    // Node build scripts (scripts/*.cjs) are CommonJS: require() is how they load modules.
+    files: ['**/*.cjs'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off'
+    }
+  },
+  {
     files: ['src/renderer/**/*.ts', 'src/core/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
