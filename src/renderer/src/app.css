@@ -2691,3 +2691,17 @@ button.chip-toggle:hover {
     animation: none !important;
   }
 }
+
+/* A song just deleted from the list: its row says so, with 되돌리기 (2026-12-07). */
+.folder-files li.removed {
+  justify-content: space-between;
+  color: var(--muted);
+}
+
+.folder-files .folder-removed {
+  padding: 6px 4px;
+}
+
+.folder-files .folder-undo {
+  font-weight: 600;
+}
