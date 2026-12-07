@@ -340,7 +340,9 @@ function showView(view: 'editor' | 'preview'): void {
   document.querySelectorAll<HTMLButtonElement>('.view-tabs [data-view]').forEach((tab) => {
     tab.setAttribute('aria-selected', String(tab.dataset.view === view))
   })
-  if (view === 'editor') editor.view.focus()
+  // Touch screens wait for a tap (1.7.3): opening a song or closing the welcome help must not
+  // bring up the keyboard over half the screen. A tap on a bar or the issue badge still does.
+  if (view === 'editor' && matchMedia('(pointer: fine)').matches) editor.view.focus()
 }
 
 document.querySelectorAll<HTMLButtonElement>('.view-tabs [data-view]').forEach((tab) => {
