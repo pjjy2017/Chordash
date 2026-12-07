@@ -47,6 +47,15 @@ const ROWS: KeyDef[][] = [
   ]
 ]
 
+/** A short buzz under the finger on a key, like a phone keyboard (Android; others ignore it). */
+function tick(): void {
+  try {
+    navigator.vibrate?.(8)
+  } catch {
+    // No vibration.
+  }
+}
+
 export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | null): void {
   const touch = window.matchMedia('(pointer: coarse)')
   const app = document.getElementById('app')!
@@ -158,6 +167,7 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
       // Keep the editor focused: act on pointer down and stop the button taking focus.
       key.addEventListener('pointerdown', (e) => {
         e.preventDefault()
+        tick()
         act(def)
         if (!Array.isArray(def) && def.action === 'backspace') {
           // Hold to keep deleting: after a short pause, one character every 70 ms.
@@ -192,6 +202,7 @@ export function installChordKeyboard(editor: ChordEditor, songKey: () => Key | n
         chip.textContent = s.label
         chip.addEventListener('pointerdown', (e) => {
           e.preventDefault()
+          tick()
           const head = view.state.selection.main.head
           const line = view.state.doc.lineAt(head)
           type(suggestionText(line.text.slice(0, head - line.from), s.input))

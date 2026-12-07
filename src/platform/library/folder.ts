@@ -449,10 +449,11 @@ export function chooseInFolder(
           const shown = file.name.slice(0, -extension.length)
           const del = button('삭제', 'folder-delete')
           del.setAttribute('aria-label', `${shown} 삭제`)
+          // Deletes straight away, with 되돌리기 in its place (2026-12-07), not "정말요?" first.
           del.addEventListener('click', async () => {
-            const where = place.id === 'drive' ? ' (드라이브 휴지통으로 가요)' : ''
-            if (!window.confirm(`'${shown}'을(를) 지울까요?${where}`)) return
+            let kept: string | null
             try {
+              kept = await place.read(file.name)
               await remove(file.name)
             } catch (error) {
               window.alert(
@@ -463,7 +464,20 @@ export function chooseInFolder(
             window.dispatchEvent(
               new CustomEvent(SONG_REMOVED, { detail: { id: `${place.id}:${file.name}` } })
             )
-            void show()
+            const gone = document.createElement('span')
+            gone.className = 'folder-removed'
+            gone.textContent = `'${shown}' 삭제됨`
+            li.classList.add('removed')
+            li.replaceChildren(gone)
+            if (kept !== null) {
+              const text = kept
+              const undo = button('되돌리기', 'folder-undo')
+              undo.addEventListener('click', async () => {
+                await place.write(file.name, text)
+                void show()
+              })
+              li.append(undo)
+            }
           })
           li.append(del)
         }

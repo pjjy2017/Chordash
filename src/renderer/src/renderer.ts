@@ -386,6 +386,20 @@ function offerDraft(draft: Draft): void {
 // --- narrow screens: editor / preview tabs -------------------------------------
 
 function showView(view: 'editor' | 'preview'): void {
+  // Switching tabs fades across (2026-12-07), where the browser can and motion is welcome.
+  if (
+    app.dataset.view !== view &&
+    'startViewTransition' in document &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+    matchMedia('(max-width: 760px)').matches
+  ) {
+    document.startViewTransition(() => setView(view))
+    return
+  }
+  setView(view)
+}
+
+function setView(view: 'editor' | 'preview'): void {
   app.dataset.view = view
   document.querySelectorAll<HTMLButtonElement>('.view-tabs [data-view]').forEach((tab) => {
     tab.setAttribute('aria-selected', String(tab.dataset.view === view))
