@@ -2401,6 +2401,8 @@ button.chip-toggle:hover {
 }
 
 .folder-head .new-song {
+  padding: 6px 14px;
+  border-radius: var(--radius);
   color: var(--on-ink);
   background: var(--ink);
   border-color: var(--ink);
@@ -2634,5 +2636,58 @@ button.chip-toggle:hover {
 @media (max-width: 760px) {
   .autosave .save-button .saved-at {
     font-size: 0;
+  }
+}
+
+/* --- Phones: dialogs as sheets from the bottom (2026-12-07) ----------------------------------
+   Full width at the bottom, within reach of the thumb, with a handle to drag them down
+   (sheets.ts). The print settings panel stays where it is (beside the sheet it changes). */
+@media (max-width: 760px) {
+  .import-dialog:not(.print-dialog) {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92vh;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    padding-top: 26px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    overflow: auto;
+    background: var(--surface);
+    transition: transform 0.18s ease-out;
+  }
+
+  .import-dialog:not(.print-dialog)[open] {
+    animation: sheet-up 0.22s ease-out;
+  }
+
+  /* The help's own scroll area fits the sheet, so 닫기 stays in view. */
+  .help-dialog .help-body {
+    max-height: calc(92dvh - 150px);
+  }
+
+  .import-dialog:not(.print-dialog)::before {
+    content: '';
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 38px;
+    height: 5px;
+    margin-left: -19px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-dialog[open] {
+    animation: none !important;
   }
 }
