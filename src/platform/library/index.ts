@@ -10,6 +10,7 @@ import type { FileRef, Platform, SetlistSong } from '../types'
 import {
   askFileName,
   chooseInFolder,
+  lastStore,
   safeName,
   type FolderChoice,
   type LibraryStore
@@ -59,9 +60,25 @@ function copyRef(name: string, text: string): FileRef {
 
 const songTitle = (text: string): string => readHeaderLine(text, 'title') || '제목 없음'
 
+/** `name.chord`, or `name 2.chord`, `name 3.chord`… when it is taken. */
+async function freeName(store: LibraryStore, name: string): Promise<string> {
+  const base = name.slice(0, -SONG.length)
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? name : `${base} ${n}${SONG}`
+    if (!(await store.exists(candidate))) return candidate
+  }
+}
+
 type LibraryMethods = Pick<
   Platform,
-  'openFile' | 'saveFile' | 'saveFileAs' | 'pickSongs' | 'readSong' | 'openSetlist' | 'saveSetlist'
+  | 'openFile'
+  | 'saveFile'
+  | 'saveFileAs'
+  | 'autoSave'
+  | 'pickSongs'
+  | 'readSong'
+  | 'openSetlist'
+  | 'saveSetlist'
 >
 
 /**
@@ -126,9 +143,9 @@ export function libraryMethods(
     title: string,
     extension: string,
     multiple: boolean
-  ): Promise<Exclude<FolderChoice, 'paste'>> => {
+  ): Promise<Exclude<FolderChoice, 'paste' | 'new'>> => {
     const choice = await chooseInFolder(title, extension, multiple, stores)
-    return choice === 'paste' ? null : choice
+    return choice === 'paste' || choice === 'new' ? null : choice
   }
 
   return {
@@ -136,6 +153,7 @@ export function libraryMethods(
       const choice = await chooseInFolder('열기', SONG, false, stores, true)
       if (!choice) return null
       if (choice === 'paste') return { kind: 'paste' }
+      if (choice === 'new') return { kind: 'new' }
       if (choice !== 'elsewhere') {
         const name = choice.names[0]
         const text = await choice.store.read(name)
@@ -155,6 +173,29 @@ export function libraryMethods(
     },
 
     saveFile: (file, text) => saveText(file, text, file?.name ?? songTitle(text), SONG, false),
+    async autoSave(file, text, previous) {
+      let at = file ? placeOf(file) : null
+      if (at?.store.isConnected && !at.store.isConnected())
+        throw new Error(`${at.store.label}에 로그인해야 저장돼요.`)
+      const wanted = safeName(songTitle(text), SONG)
+      if (!at) {
+        // A new song (or one from elsewhere): the place used last, if it is ready.
+        let store = lastStore(stores)
+        if (store.isConnected && !store.isConnected()) store = stores[0]
+        at = { store, name: await freeName(store, wanted) }
+      } else if (
+        at.store.rename &&
+        at.name !== wanted &&
+        at.name === safeName(songTitle(previous), SONG) &&
+        !(await at.store.exists(wanted))
+      ) {
+        // Named after its title: the name follows the title.
+        await at.store.rename(at.name, wanted)
+        at = { store: at.store, name: wanted }
+      }
+      await at.store.write(at.name, text)
+      return refIn(at.store, at.name)
+    },
     saveFileAs: (file, text) => saveText(file, text, file?.name ?? songTitle(text), SONG, true),
 
     async pickSongs() {

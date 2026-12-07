@@ -315,6 +315,17 @@ async function write(name: string, text: string): Promise<void> {
   await call(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', body: form })
 }
 
+/** Changes a file's name or moves it to the trash. */
+async function patchFile(name: string, body: { name?: string; trashed?: boolean }): Promise<void> {
+  const id = await fileId(name)
+  if (!id) return
+  await call(`${API}/files/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+}
+
 export const driveStore: LibraryStore = {
   id: 'drive',
   label: '구글 드라이브',
@@ -328,5 +339,7 @@ export const driveStore: LibraryStore = {
   list,
   read,
   exists: async (name) => (await fileId(name)) !== null,
-  write
+  write,
+  remove: (name) => patchFile(name, { trashed: true }),
+  rename: (from, to) => patchFile(from, { name: to })
 }

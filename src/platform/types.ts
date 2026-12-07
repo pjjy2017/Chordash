@@ -24,6 +24,8 @@ export type OpenResult =
   | { kind: 'song'; file: FileRef; text: string }
   | { kind: 'import'; picked: ImportedFile }
   | { kind: 'paste' }
+  /** "새 곡" in the song list. */
+  | { kind: 'new' }
 
 /** A newer version on GitHub Releases (1.5). */
 export interface UpdateInfo {
@@ -181,6 +183,12 @@ export interface Platform {
   account?: Account
   /** Saves to `file`, or asks where when it is null. Returns where it saved, null when cancelled. */
   saveFile(file: FileRef | null, text: string): Promise<FileRef | null>
+  /**
+   * Saves without asking (web, 2026-12-07): to `file`, or for a new song to a free name from its
+   * title in the place used last. A file named after its old title (`previous`) follows a new
+   * title. Throws when it cannot save now (e.g. signed out of Drive); never opens a sign-in.
+   */
+  autoSave?(file: FileRef | null, text: string, previous: string): Promise<FileRef>
   /** Always asks where to save. Returns where it saved, null when cancelled. */
   saveFileAs(file: FileRef | null, text: string): Promise<FileRef | null>
   /**
