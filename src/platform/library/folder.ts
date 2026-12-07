@@ -7,6 +7,7 @@
 
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
+import { SONG_REMOVED } from '../events'
 
 export const FOLDER = 'Chordash'
 const directory = Directory.Documents
@@ -30,6 +31,10 @@ export interface LibraryStore {
   read(name: string): Promise<string | null>
   exists(name: string): Promise<boolean>
   write(name: string, text: string): Promise<void>
+  /** Deletes a file (Drive: to its trash). */
+  remove?(name: string): Promise<void>
+  /** Renames a file; the new name must be free. */
+  rename?(from: string, to: string): Promise<void>
   /** Places that need signing in: whether it is ready, and how to get ready (false = cancelled). */
   isConnected?(): boolean
   connect?(): Promise<boolean>
@@ -144,7 +149,20 @@ export function localStore(
     list: listFolder,
     read: readFromFolder,
     exists: existsInFolder,
-    write: writeToFolder
+    write: writeToFolder,
+    async remove(name) {
+      await prepare()
+      await Filesystem.deleteFile({ path: `${FOLDER}/${name}`, directory })
+    },
+    async rename(from, to) {
+      await prepare()
+      await Filesystem.rename({
+        from: `${FOLDER}/${from}`,
+        to: `${FOLDER}/${to}`,
+        directory,
+        toDirectory: directory
+      })
+    }
   }
 }
 
@@ -215,7 +233,8 @@ const button = (text: string, className = ''): HTMLButtonElement => {
 }
 
 /** What the user chose in the folder dialog. */
-export type FolderChoice = { store: LibraryStore; names: string[] } | 'elsewhere' | 'paste' | null
+export type FolderChoice =
+  { store: LibraryStore; names: string[] } | 'elsewhere' | 'paste' | 'new' | null
 
 const formatDate = (ms: number): string => {
   const d = new Date(ms)
@@ -319,6 +338,11 @@ export function chooseInFolder(
       result = 'elsewhere'
       dialog.close()
     })
+    const newSong = button('+ 새 곡', 'primary new-song')
+    newSong.addEventListener('click', () => {
+      result = 'new'
+      dialog.close()
+    })
     const pasteText = button('복사한 악보 붙여넣기…')
     pasteText.addEventListener('click', () => {
       result = 'paste'
@@ -420,6 +444,29 @@ export function chooseInFolder(
           action.addEventListener('click', () => void run(file.name))
           li.append(action)
         }
+        if (place.remove && !multiple) {
+          const remove = place.remove
+          const shown = file.name.slice(0, -extension.length)
+          const del = button('삭제', 'folder-delete')
+          del.setAttribute('aria-label', `${shown} 삭제`)
+          del.addEventListener('click', async () => {
+            const where = place.id === 'drive' ? ' (드라이브 휴지통으로 가요)' : ''
+            if (!window.confirm(`'${shown}'을(를) 지울까요?${where}`)) return
+            try {
+              await remove(file.name)
+            } catch (error) {
+              window.alert(
+                `지우지 못했어요: ${error instanceof Error ? error.message : String(error)}`
+              )
+              return
+            }
+            window.dispatchEvent(
+              new CustomEvent(SONG_REMOVED, { detail: { id: `${place.id}:${file.name}` } })
+            )
+            void show()
+          })
+          li.append(del)
+        }
         list.append(li)
       }
       const empty = document.createElement('p')
@@ -434,7 +481,10 @@ export function chooseInFolder(
       rememberStore(store)
       void show()
     })
-    dialog.append(heading, ...(switcher ? [switcher] : []), where, body, actions)
+    const head = document.createElement('div')
+    head.className = 'folder-head'
+    head.append(heading, ...(paste ? [newSong] : []))
+    dialog.append(head, ...(switcher ? [switcher] : []), where, body, actions)
     dialog.addEventListener('close', () => {
       dialog.remove()
       resolve(result)

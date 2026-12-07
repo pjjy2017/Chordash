@@ -41,7 +41,13 @@ import {
   DONATE_URL,
   fileNameFor
 } from '../../core'
-import { platform, type FileRef, type ImportedFile, type OpenResult } from '../../platform'
+import {
+  platform,
+  SONG_REMOVED,
+  type FileRef,
+  type ImportedFile,
+  type OpenResult
+} from '../../platform'
 import { chartPages, isChartFile, isPdf, pdfTextItems, type ChartPage } from './chartPages'
 import { createEditor } from './editor'
 import { initStopTime } from './stopTime'
@@ -107,16 +113,51 @@ function reportState(): void {
   docName.title = dirty ? '저장하지 않은 변경 있음' : documentName()
   // Saved as it is now: when, small. Gone again with the next change.
   if (!saving) {
+    if (autoSave) {
+      // Saving by itself (web): the button always says how the song stands.
+      const [state, label] =
+        autoSaveFailed && dirty
+          ? ['failed', '저장 안 됨']
+          : dirty && edited
+            ? ['saving', '저장 중…']
+            : !dirty && file
+              ? ['saved', '저장됨']
+              : ['unsaved', '저장 전']
+      savedAtLabel.hidden = false
+      savedAtLabel.dataset.state = state
+      savedAtLabel.textContent = label
+      saveButton.title =
+        state === 'failed'
+          ? `${autoSaveFailed} 누르면 다시 저장해요.`
+          : state === 'saved'
+            ? `자동으로 저장됐어요${savedAt ? ` (${clock(savedAt)})` : ''}. 고치면 바로 저장돼요.`
+            : state === 'unsaved'
+              ? '고치면 내 곡 보관함에 자동으로 저장돼요. 지금 저장하려면 누르세요.'
+              : '저장하고 있어요.'
+      return
+    }
     savedAtLabel.hidden = dirty || savedAt === null
     savedAtLabel.dataset.state = 'saved'
+    savedAtLabel.title = ''
     if (savedAt) savedAtLabel.textContent = `저장됨 ${clock(savedAt)}`
   }
 }
 
 const savedAtLabel = $<HTMLElement>('saved-at')
+const saveButton = document.querySelector<HTMLElement>('.toolbar [data-command="save"]')!
 /** When the song was last saved in this session; null after opening another. */
 let savedAt: Date | null = null
 let saving = false
+/** Why the last automatic save failed; empty when it did not. */
+let autoSaveFailed = ''
+// Saving by itself (web, 2026-12-07); the rest of it is with the file commands below.
+const autoSave = platform.autoSave?.bind(platform)
+/** Counts opened documents, so a save that ends after another song opened changes nothing. */
+let openCount = 0
+/** Typed in since it was opened: only then does it save by itself (not an untouched import). */
+let edited = false
+let autoTimer: number | undefined
+let autoRun: Promise<boolean> | null = null
 const clock = (d: Date): string =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
@@ -260,8 +301,12 @@ const editor = createEditor($('editor'), (changes) => {
       : null
   }
   reportState()
-  // Typing (not opening a file) keeps an unsaved copy on the device.
-  if (changes) keepDraftSoon()
+  // Typing (not opening a file) keeps an unsaved copy on the device, and saves (web).
+  if (changes) {
+    edited = true
+    keepDraftSoon()
+    autoSaveSoon()
+  }
   window.clearTimeout(renderTimer)
   renderTimer = window.setTimeout(renderPreview, 80)
 })
@@ -293,8 +338,10 @@ const reloaded = (): boolean =>
 function restoreDraft(draft: Draft): void {
   load(draft.text, draft.file)
   savedText = draft.saved
+  edited = true
   reportState()
   keepDraftSoon()
+  autoSaveSoon()
   showNotice('새로고침 전에 쓰던 곡을 그대로 되살렸어요.', [
     {
       label: '버리기',
@@ -324,8 +371,10 @@ function offerDraft(draft: Draft): void {
         if (!(await confirmDiscard())) return false
         load(draft.text, draft.file)
         savedText = draft.saved
+        edited = true
         reportState()
         keepDraftSoon()
+        autoSaveSoon()
         return true
       }
     },
@@ -400,6 +449,11 @@ initStopTime(editor, $<HTMLButtonElement>('stop-toggle'), $('stop-panel'))
 
 /** Opens a document. An imported result opens unsaved, with its original kept for review. */
 function load(text: string, newFile: FileRef | null, imported: ImportSource | null = null): void {
+  window.clearTimeout(autoTimer)
+  openCount++
+  edited = false
+  rememberLastSong(newFile)
+  autoSaveFailed = ''
   transposeTo = null
   transposeScope = null
   transposeField.value = ''
@@ -436,12 +490,105 @@ async function saveWith(write: typeof platform.saveFile): Promise<boolean> {
   return true
 }
 
-const save = (): Promise<boolean> => saveWith(platform.saveFile)
+// --- saving by itself (web, 2026-12-07): a moment after typing stops, with no name to ask ----
+
+function autoSaveSoon(): void {
+  if (!autoSave) return
+  window.clearTimeout(autoTimer)
+  autoTimer = window.setTimeout(() => void autoSaveNow(), 1200)
+}
+
+/** Saves now if there is something to save; true when it is all saved. */
+async function autoSaveNow(): Promise<boolean> {
+  window.clearTimeout(autoTimer)
+  if (!autoSave) return !isDirty()
+  while (autoRun) await autoRun
+  if (!isDirty() || !edited) return !isDirty()
+  const text = editor.getText()
+  const which = openCount
+  autoRun = (async () => {
+    saving = true
+    savedAtLabel.textContent = '저장 중…'
+    savedAtLabel.dataset.state = 'saving'
+    savedAtLabel.hidden = false
+    try {
+      const saved = await autoSave(file, text, savedText)
+      if (which === openCount) {
+        rememberLastSong(saved)
+        file = saved
+        savedText = text
+        savedAt = new Date()
+        autoSaveFailed = ''
+        if (!isDirty()) forgetDraft()
+      }
+      return true
+    } catch (error) {
+      if (which === openCount)
+        autoSaveFailed = error instanceof Error ? error.message : String(error)
+      return false
+    } finally {
+      saving = false
+      autoRun = null
+      reportState()
+    }
+  })()
+  const ok = await autoRun
+  // Typed on while it saved: the rest goes in a moment.
+  if (ok && isDirty()) autoSaveSoon()
+  return ok && !isDirty()
+}
+
+// A phone switching apps or a closing tab: save what is waiting.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') void autoSaveNow()
+})
+// Saving by itself: the save button only says how it stands; a tap still saves now.
+if (autoSave) document.body.classList.add('autosave')
+// A song deleted in the list while it is open: it is not saved anywhere any more.
+window.addEventListener(SONG_REMOVED, (e) => {
+  // The open song deleted in the list: it closes, as it is gone.
+  if (file && (e as CustomEvent<{ id: string }>).detail.id === file.id) {
+    forgetDraft()
+    load('', null)
+  }
+})
+
+/** The song open last, from this browser's song list: it opens again next time (web). */
+const LAST_SONG = 'chordash.lastSong'
+
+function rememberLastSong(song: FileRef | null): void {
+  if (!autoSave) return
+  try {
+    if (song?.id.startsWith('local:')) localStorage.setItem(LAST_SONG, JSON.stringify(song))
+    else localStorage.removeItem(LAST_SONG)
+  } catch {
+    // Not remembered.
+  }
+}
+
+/** Opens the song from last time, when nothing else is opening. */
+async function reopenLastSong(): Promise<void> {
+  let song: FileRef | null = null
+  try {
+    song = JSON.parse(localStorage.getItem(LAST_SONG) ?? 'null') as FileRef | null
+  } catch {
+    return
+  }
+  if (!song || isDirty() || file) return
+  const text = await platform.readSong(song)
+  if (text !== null && !isDirty() && !file) load(text, song)
+}
+
+const save = async (): Promise<boolean> =>
+  autoSave && autoSaveFailed === ''
+    ? (await autoSaveNow()) || saveWith(platform.saveFile)
+    : saveWith(platform.saveFile)
 const saveAs = (): Promise<boolean> => saveWith(platform.saveFileAs)
 
 /** true when it is fine to replace or close the current document. */
 async function confirmDiscard(): Promise<boolean> {
   if (!isDirty()) return true
+  if (autoSave && edited && (await autoSaveNow())) return true
   const choice = await platform.confirmDiscard(documentName())
   if (choice === 'save') return save()
   if (choice === 'discard') forgetDraft()
@@ -489,6 +636,10 @@ const commands: Record<string, () => Promise<unknown>> = {
 /** What "열기" (or a dropped file) brought: a song opens, anything else is converted. */
 async function openResult(opened: OpenResult): Promise<void> {
   if (opened.kind === 'paste') return openPaste()
+  if (opened.kind === 'new') {
+    await commands.new()
+    return
+  }
   if (opened.kind === 'song') {
     if (await confirmDiscard()) load(opened.text, opened.file)
     return
@@ -1376,7 +1527,15 @@ try {
 }
 // Read before anything is opened: opening must not replace the copy it offers back.
 const draft = readDraft()
+// Read before load() forgets it.
+let lastSong: string | null = null
+try {
+  lastSong = localStorage.getItem(LAST_SONG)
+} catch {
+  // No storage.
+}
 load(firstRun ? exampleSong : '', null)
+if (lastSong) localStorage.setItem(LAST_SONG, lastSong)
 if (draft && draft.text !== editor.getText()) {
   if (reloaded()) restoreDraft(draft)
   else offerDraft(draft)
@@ -1392,6 +1551,8 @@ const focusEditor = (): void => {
 void openSharedLink()
   .then(async (shared) => {
     if (firstRun && !shared) await openHelp()
+    // Back where it was: the song open last time (web), unless a link or a draft came first.
+    else if (!shared && !draft) await reopenLastSong()
     focusEditor()
   })
   .catch(fail)

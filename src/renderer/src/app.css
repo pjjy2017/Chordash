@@ -1573,6 +1573,11 @@ textarea {
     content: '…';
   }
 
+  .save-button .saved-at[data-state='failed']::after {
+    content: '!';
+    color: #c62828;
+  }
+
   .issue-badge:not([hidden]) {
     min-width: 22px;
     height: 22px;
@@ -2357,6 +2362,49 @@ button.chip-toggle:hover {
 
 .saved-at[hidden] {
   display: none;
+}
+
+/* Saving by itself (web, 2026-12-07): the button says how the song stands instead of "저장". */
+.autosave .save-button .save-label {
+  display: none;
+}
+
+.autosave .save-button .saved-at {
+  font-size: 12px;
+}
+
+.saved-at[data-state='failed'] {
+  color: #c62828;
+  font-weight: 700;
+}
+
+/* The song list: its title with "+ 새 곡" beside it; a quiet 삭제 on each song. */
+.folder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.folder-head h2 {
+  margin: 0;
+}
+
+.folder-head .new-song {
+  color: var(--on-ink);
+  background: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.folder-files .folder-delete {
+  color: var(--muted);
+  border-color: transparent;
+  background: none;
+}
+
+.folder-files .folder-delete:hover {
+  color: #c62828;
 }
 
 /* The title/key row stays one line on every screen (1.7.3): the title gives way first. */
