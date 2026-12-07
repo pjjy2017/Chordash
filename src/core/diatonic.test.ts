@@ -18,12 +18,12 @@ describe('diatonicChords', () => {
   it('labels them as the sheet shows them', () => {
     expect(diatonicChords(parseKey('Bb')!).map((s) => s.label)).toEqual([
       'B♭maj7',
-      'Cm7',
-      'Dm7',
+      'C−7',
+      'D−7',
       'E♭maj7',
       'F7',
-      'Gm7',
-      'Am7♭5'
+      'G−7',
+      'A−7♭5'
     ])
   })
 
