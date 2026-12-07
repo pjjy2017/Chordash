@@ -2551,3 +2551,22 @@ button.chip-toggle:hover {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* --- Small phones (≤420px, 2026-12-07) ----------------------------------------------------
+   At 320px the song name had no room left in the toolbar and the title field showed a few
+   letters. JPG stays in the 보내기 menu; the 제목/키 labels stay for screen readers (the fields
+   show "곡 제목" and "F, c-, Bb" when empty). */
+@media (max-width: 420px) {
+  .toolbar .save-button[data-command='exportJpg'] {
+    display: none;
+  }
+
+  .header-fields .field-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
