@@ -186,6 +186,26 @@
             <button role="menuitem" data-command="new" class="narrow-only">
               <span class="icon" data-icon="file-plus"></span>새 파일<kbd>Ctrl+N</kbd>
             </button>
+            <!-- Phones (2026-12-07): the toolbar is one line, so these live here. -->
+            <button role="menuitem" data-command="setlist" class="narrow-only">
+              <span class="icon" data-icon="playlist"></span>셋리스트
+            </button>
+            <button role="menuitem" data-command="stage" class="narrow-only">
+              <span class="icon" data-icon="presentation"></span>공연 모드
+            </button>
+            <button
+              role="menuitemcheckbox"
+              id="chord-keyboard-item"
+              data-command="toggleChordKeyboard"
+              class="narrow-only touch-only"
+              aria-checked="true"
+              title="휴대폰 키보드 대신 코드 입력용 키를 보여 줘요"
+            >
+              <span class="icon" data-icon="keyboard"></span>코드 키보드<span class="menu-check"
+                >✓</span
+              >
+            </button>
+            <hr class="narrow-only" />
             <button role="menuitem" data-command="saveAs">
               <span class="icon" data-icon="device-floppy"></span>다른 이름으로 저장<kbd
                 >Ctrl+Shift+S</kbd

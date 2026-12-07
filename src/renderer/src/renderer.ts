@@ -617,6 +617,11 @@ const commands: Record<string, () => Promise<unknown>> = {
   exportJpg,
   toDegrees: async () => respell('degrees'),
   toNotes: async () => respell('notes'),
+  toggleChordKeyboard: async () => {
+    const toggle = $<HTMLInputElement>('chord-keyboard-toggle')
+    toggle.checked = !toggle.checked
+    toggle.dispatchEvent(new Event('change'))
+  },
   toggleHints: async () => setHints(hintsItem.getAttribute('aria-checked') !== 'true'),
   stage: async () => {
     const song = printLayout(shownDocument(), DEFAULT_THEME.metrics, printOptions())
@@ -1436,6 +1441,13 @@ window.addEventListener(
 platform.onBeforeClose(confirmDiscard)
 
 installChordKeyboard(editor, () => editor.parsed().document.key)
+// Phones: the chord keyboard switch is in the ⋯ menu too (the toolbar is one line).
+const keyboardToggle = $<HTMLInputElement>('chord-keyboard-toggle')
+const keyboardItem = $<HTMLElement>('chord-keyboard-item')
+const showKeyboardSwitch = (): void =>
+  keyboardItem.setAttribute('aria-checked', String(keyboardToggle.checked))
+keyboardToggle.addEventListener('change', showKeyboardSwitch)
+showKeyboardSwitch()
 if (platform.account) installAccount(platform.account)
 if (platform.updates) {
   // Leaving for the new version: unsaved changes are saved, or let go on purpose.
