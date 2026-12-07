@@ -25,6 +25,7 @@ import playlist from '@tabler/icons/outline/playlist.svg?raw'
 import presentation from '@tabler/icons/outline/presentation.svg?raw'
 import refresh from '@tabler/icons/outline/refresh.svg?raw'
 import replace from '@tabler/icons/outline/replace.svg?raw'
+import search from '@tabler/icons/outline/search.svg?raw'
 import settings from '@tabler/icons/outline/settings.svg?raw'
 import share from '@tabler/icons/outline/share.svg?raw'
 import userCircle from '@tabler/icons/outline/user-circle.svg?raw'
@@ -54,6 +55,7 @@ const ICONS: Record<string, string> = {
   presentation,
   refresh,
   replace,
+  search,
   settings: settings,
   share,
   'user-circle': userCircle

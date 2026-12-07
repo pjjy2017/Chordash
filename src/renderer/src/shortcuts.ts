@@ -6,7 +6,8 @@ const SHORTCUTS: Record<string, string> = {
   s: 'save',
   'shift+s': 'saveAs',
   p: 'exportPdf',
-  h: 'replace'
+  h: 'replace',
+  k: 'palette'
 }
 
 type Keys = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>

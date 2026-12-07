@@ -54,6 +54,7 @@ import { initStopTime } from './stopTime'
 import { installFonts } from './fonts'
 import { installChordKeyboard } from './chordKeyboard'
 import { installSheetDrag } from './sheets'
+import { openPalette } from './palette'
 import { installAccount } from './account'
 import { dropDraft, keepDraft, readDraft, type Draft } from './draft'
 import { installEditorZoom, zoomKey } from './editorZoom'
@@ -632,6 +633,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   exportJpg,
   toDegrees: async () => respell('degrees'),
   toNotes: async () => respell('notes'),
+  palette: async () => openPalette(run),
   toggleChordKeyboard: async () => {
     const toggle = $<HTMLInputElement>('chord-keyboard-toggle')
     toggle.checked = !toggle.checked
