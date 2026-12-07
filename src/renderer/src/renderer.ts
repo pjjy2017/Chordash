@@ -53,6 +53,7 @@ import { createEditor } from './editor'
 import { initStopTime } from './stopTime'
 import { installFonts } from './fonts'
 import { installChordKeyboard } from './chordKeyboard'
+import { installSheetDrag } from './sheets'
 import { installAccount } from './account'
 import { dropDraft, keepDraft, readDraft, type Draft } from './draft'
 import { installEditorZoom, zoomKey } from './editorZoom'
@@ -1441,6 +1442,7 @@ window.addEventListener(
 platform.onBeforeClose(confirmDiscard)
 
 installChordKeyboard(editor, () => editor.parsed().document.key)
+installSheetDrag()
 // Phones: the chord keyboard switch is in the ⋯ menu too (the toolbar is one line).
 const keyboardToggle = $<HTMLInputElement>('chord-keyboard-toggle')
 const keyboardItem = $<HTMLElement>('chord-keyboard-item')
