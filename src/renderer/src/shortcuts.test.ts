@@ -18,6 +18,7 @@ describe('shortcutCommand', () => {
     expect(shortcutCommand(key('s', { ctrlKey: true }), false)).toBe('save')
     expect(shortcutCommand(key('S', { ctrlKey: true, shiftKey: true }), false)).toBe('saveAs')
     expect(shortcutCommand(key('p', { ctrlKey: true }), false)).toBe('exportPdf')
+    expect(shortcutCommand(key('k', { ctrlKey: true }), false)).toBe('palette')
     expect(shortcutCommand(key('s', { metaKey: true }), false)).toBeNull()
   })
 
