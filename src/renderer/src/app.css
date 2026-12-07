@@ -1453,6 +1453,16 @@ textarea {
     flex-shrink: 0;
   }
 
+  /* One line on phones (2026-12-07): the sheet tools row is only the transposition, and only
+     on the 악보 tab; 셋리스트, 공연 모드 and the chord keyboard switch are in the ⋯ menu. */
+  .group-sheet .chip-toggle {
+    display: none;
+  }
+
+  #app[data-view='editor'] .group-sheet {
+    display: none;
+  }
+
   .chip-label {
     display: none;
   }
@@ -2616,5 +2626,13 @@ button.chip-toggle:hover {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Phones: saving by itself shows a mark on the button (✓ … !), not words, so the song name keeps
+   its room (2026-12-07). Nothing before the first save. */
+@media (max-width: 760px) {
+  .autosave .save-button .saved-at {
+    font-size: 0;
   }
 }
