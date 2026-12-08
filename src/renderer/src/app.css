@@ -2544,13 +2544,12 @@ button.chip-toggle:hover {
   gap: 6px;
 }
 
-/* One beat: 4 boxes. */
+/* One beat: 4 boxes. Not clipped, so a chord name can run over the empty boxes after it. */
 .stop-beat {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1.5px solid var(--line-strong);
   border-radius: 6px;
-  overflow: hidden;
   background: var(--surface);
 }
 
@@ -2563,19 +2562,76 @@ button.chip-toggle:hover {
   background: none;
   border: 0;
   border-left: 1px solid var(--line);
-  overflow: hidden;
   white-space: nowrap;
   cursor: pointer;
+  position: relative;
 }
 
 .stop-cell:first-child {
   border-left: 0;
+  border-radius: 5px 0 0 5px;
 }
 
-/* An empty box shows a faint dot. */
+.stop-cell:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+/* An empty box shows where it is in the beat, faintly: 1 e & a (2026-12-08). */
 .stop-cell:empty::after {
-  content: '·';
+  content: attr(data-count);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.stop-cell:empty:first-child::after {
+  font-weight: 700;
   color: var(--muted);
+}
+
+.stop-cell.has-chord {
+  z-index: 1;
+}
+
+.stop-cell.has-chord .stop-label {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  transform: translateY(-50%);
+  padding: 1px 3px;
+  font-size: 12px;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--teal);
+  pointer-events: none;
+}
+
+.stop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stop-chips[hidden] {
+  display: none;
+}
+
+.stop-chips button {
+  height: 30px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.stop-chips button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .stop-cell.hit {

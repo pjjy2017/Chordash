@@ -1,7 +1,7 @@
 // Stop-time panel (1.8.1): the bar under the cursor as 16 boxes above the editor. Tap a box, then
 // type x (a hit) or a chord name; the bar is written as `<1C7, 7x, 13F7>`.
 
-import { stopSteps, stopTimeText, type Bar, type StopStep } from '../../core'
+import { diatonicChords, stopSteps, stopTimeText, type Bar, type StopStep } from '../../core'
 import type { ChordEditor } from './editor'
 
 interface Found {
@@ -18,7 +18,10 @@ export function initStopTime(
   const where = panel.querySelector<HTMLElement>('.stop-where')!
   const grid = panel.querySelector<HTMLElement>('.stop-grid')!
   const chordInput = panel.querySelector<HTMLInputElement>('.stop-chord')!
+  const chips = panel.querySelector<HTMLElement>('.stop-chips')!
   const cells: HTMLButtonElement[] = []
+  // Each box says where it is in the beat, as counted aloud: 1 e & a, 2 e & a… (2026-12-08).
+  const COUNT = ['', 'e', '&', 'a']
   for (let beat = 0; beat < 4; beat++) {
     const group = document.createElement('div')
     group.className = 'stop-beat'
@@ -27,7 +30,8 @@ export function initStopTime(
       cell.type = 'button'
       cell.className = 'stop-cell'
       cell.dataset.step = String(beat * 4 + i)
-      cell.title = `${beat * 4 + i + 1}번 칸`
+      cell.dataset.count = i === 0 ? String(beat + 1) : COUNT[i]
+      cell.title = `${beat + 1}박 ${i === 0 ? '' : COUNT[i] + ' '}— ${beat * 4 + i + 1}번 칸`
       group.append(cell)
       cells.push(cell)
     }
@@ -64,7 +68,14 @@ export function initStopTime(
       : '악보 줄의 마디에 커서를 두세요'
     cells.forEach((cell, i) => {
       const s = steps[i]
-      cell.textContent = s ?? ''
+      // A chord name sits in a label that may run over the empty boxes after it.
+      if (s === null) cell.replaceChildren()
+      else {
+        const label = document.createElement('span')
+        label.className = 'stop-label'
+        label.textContent = s
+        cell.replaceChildren(label)
+      }
       cell.classList.toggle('hit', s === 'x')
       cell.classList.toggle('has-chord', s !== null && s !== 'x')
       cell.classList.toggle('selected', i === selected)
@@ -73,6 +84,43 @@ export function initStopTime(
     const s = steps[selected]
     if (document.activeElement !== chordInput) chordInput.value = s && s !== 'x' ? s : ''
     chordInput.disabled = !found
+    renderChips()
+  }
+
+  /** Chords to tap into the chosen box: the ones on this line first, then the key's own. */
+  let chipsFor = ''
+  function renderChips(): void {
+    const doc = editor.parsed().document
+    const line = found
+      ? doc.sections
+          .flatMap((section) => section.items)
+          .find((item) => item.type === 'bars' && item.bars.includes(found!.bar))
+      : undefined
+    const used =
+      line?.type === 'bars'
+        ? line.bars.flatMap((b) => b.chords.filter((c) => c.chord).map((c) => c.source))
+        : []
+    const own = doc.key ? diatonicChords(doc.key).map((d) => d.input) : []
+    const names = [...new Set([...used, ...own])].slice(0, 12)
+    const id = names.join(' ') + (found ? '' : '-')
+    if (id === chipsFor) return
+    chipsFor = id
+    chips.replaceChildren(
+      ...names.map((name) => {
+        const chip = document.createElement('button')
+        chip.type = 'button'
+        chip.textContent = name
+        chip.disabled = !found
+        // Keeps the chosen box: act on pointer down without taking focus.
+        chip.addEventListener('pointerdown', (e) => e.preventDefault())
+        chip.addEventListener('click', () => {
+          setStep(selected, name)
+          select(selected + 1, false)
+        })
+        return chip
+      })
+    )
+    chips.hidden = names.length === 0
   }
 
   /** Writes the bar again: its quoted texts, then the steps (or plain chords when `plain`). */
@@ -110,9 +158,15 @@ export function initStopTime(
     const cell = (e.target as HTMLElement).closest<HTMLButtonElement>('.stop-cell')
     if (!cell) return
     const i = Number(cell.dataset.step)
-    // Tapping the chosen box again turns it on (x) or off.
-    if (i === selected) setStep(i, steps[i] === null ? 'x' : null)
-    else select(i)
+    // One tap: an empty box gets x, an x box empties (2026-12-08; before, the first tap only
+    // chose the box). A box with a chord is chosen, for the chord field and the chips.
+    const was = selected
+    selected = i
+    if (steps[i] === 'x') setStep(i, null)
+    else if (steps[i] === null) setStep(i, 'x')
+    else if (i === was) setStep(i, null)
+    else render()
+    cells[selected].focus()
   })
 
   grid.addEventListener('keydown', (e) => {
