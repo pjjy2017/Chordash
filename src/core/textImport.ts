@@ -38,7 +38,8 @@ export function normalizeChord(token: string): string | null {
   if (/^n\.?c\.?$/i.test(token)) return 'nc'
   const t = token.replace(/^([a-g])/, (c) => c.toUpperCase())
   if (!/^[A-G]/.test(t)) return null
-  const out = respellChord(t) ?? t
+  // Other charts' spelling stays as typed (2026-12-08); only `-5` `+9` get rewritten.
+  const out = parseChordSpec(t).ok ? t : (respellChord(t) ?? t)
   const spec = parseChordSpec(out)
   return spec.ok && spec.value.root.kind === 'note' ? out : null
 }

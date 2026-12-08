@@ -36,6 +36,11 @@ export interface ChordSpec {
   /** `alt` (altered dominant). */
   altered: boolean
   bass: PitchSpec | null
+  /**
+   * Other charts' spelling, kept to show as typed (`Cmin7` → `min7`, 2026-12-08): the text
+   * between root and bass. Absent for Chordash spelling, which shows in normal form.
+   */
+  written?: string
 }
 
 /** A chord with root and bass spelled as notes. */
@@ -175,6 +180,18 @@ function parseAlterations(c: Cursor, out: string[]): Result<null> {
 
 /** Parses a chord token (without `'`, `?`, `*` marks). */
 export function parseChordSpec(text: string): Result<ChordSpec> {
+  const strict = parseStrict(text)
+  if (strict.ok) return strict
+  // Other charts' spelling (`Cmin7`, `CMaj7`, `C△7`, `C7+`) reads as typed (2026-12-08).
+  const ours = respell(text, false)
+  const read = ours === null ? null : parseStrict(ours)
+  if (!read?.ok) return strict
+  const rootLength = /^(?:[#b][1-7]|[1-7]|[A-Ga-g](?:[#b♭♯])?)/.exec(text)?.[0].length ?? 0
+  const end = read.value.bass ? text.lastIndexOf('/') : text.length
+  return { ok: true, value: { ...read.value, written: text.slice(rootLength, end) } }
+}
+
+function parseStrict(text: string): Result<ChordSpec> {
   if (text.length === 0) return fail('empty')
   const c = new Cursor(text)
 
@@ -269,6 +286,14 @@ export function resolveChord(spec: ChordSpec, key: Key | null): Result<Chord> {
  * Used by text import and by the editor's "고치기" suggestion; the syntax itself is unchanged.
  */
 export function respellChord(text: string): string | null {
+  return respell(text, true)
+}
+
+/**
+ * `signs`: also `-5` `+9` for ♭5 ♯9 (`Cm7-5`, `C7+9`). Those overlap with minus = minor and
+ * plus = augmented, so they are only offered as a fix, never read as typed.
+ */
+function respell(text: string, signs: boolean): string | null {
   const t = text
     .replace(/♭/g, 'b')
     .replace(/♯/g, '#')
@@ -295,10 +320,11 @@ export function respellChord(text: string): string | null {
     .replace(/6\/9/, '69')
     .replace(/^mi(?:n)?(?=\d|$|\/|\(|[b#^s])/, 'm')
     .replace(/^ma(?=\d)/, 'maj')
-    .replace(/([\d(,])-(5|9|13)/g, '$1b$2')
-    .replace(/([\d(,])\+(5|9|11)/g, '$1#$2')
-  const fixed = root + rest
-  return fixed !== text && parseChordSpec(fixed).ok ? fixed : null
+  const signed = signs
+    ? rest.replace(/([\d(,])-(5|9|13)/g, '$1b$2').replace(/([\d(,])\+(5|9|11)/g, '$1#$2')
+    : rest
+  const fixed = root + signed
+  return fixed !== text && parseStrict(fixed).ok ? fixed : null
 }
 
 /** Parses and resolves in one step. */
@@ -355,8 +381,26 @@ export function formatAlterations(alterations: string[], before: string): string
   return /[0-9]/.test(before) ? joined : `(${joined})`
 }
 
-/** Normal form (SYNTAX 7): `B♭maj7`, `E7♭9`, `A7/C♯`. */
+/** Other charts' spelling as typed, with the sheet's ♭ ♯ −: `min7b5` → `min7♭5`. */
+export function formatWritten(written: string): string {
+  return written
+    .replace(/b(?=\d)/g, '♭')
+    .replace(/#/g, '♯')
+    .replace(/-/g, '−')
+    .replace(/\^/g, 'maj')
+}
+
+/** The chord's meaning in normal form, also for one written another way (`Cmin7` → `Cm7`). */
+export const chordMeaning = (chord: Chord): string => formatChord({ ...chord, written: undefined })
+
+/** Normal form (SYNTAX 7): `B♭maj7`, `E7♭9`, `A7/C♯`; other charts' spelling as typed. */
 export function formatChord(chord: Chord): string {
+  if (chord.written !== undefined)
+    return (
+      formatNote(chord.root) +
+      formatWritten(chord.written) +
+      (chord.bass ? '/' + formatNote(chord.bass) : '')
+    )
   const quality = formatQuality(chord)
   const alterations = formatAlterations(chord.alterations, quality)
   return (

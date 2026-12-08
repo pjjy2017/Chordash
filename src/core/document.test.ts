@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { formatChord } from './chord'
+import { chordMeaning, formatChord } from './chord'
 import { countUncertain, parse, type BarLine, type ChordDocument, type Part } from './document'
 
 const barLines = (doc: ChordDocument): BarLine[] =>
@@ -216,8 +216,8 @@ describe('bar lines', () => {
     expect(barLines(parse('C, A- ?').document)[0].uncertain).toBe(true)
     expect(barLines(parse('C, A-,?').document)[0].uncertain).toBe(true)
   })
-  it('hints that 6/9 is typed as 69', () => {
-    expect(errors('| C6/9 |')).toEqual(['6/9 코드는 69로 입력 (예: C69)'])
+  it('reads 6/9 as typed (2026-12-08), but not 6/9 over a bass it cannot tell apart', () => {
+    expect(errors('| C6/9 |')).toEqual([])
   })
   it('reports degrees without a key', () => {
     expect(errors('| 3 |')).toEqual(['key가 지정되지 않음'])
@@ -507,34 +507,49 @@ describe('part names of more than one letter (1.7.3)', () => {
   })
 })
 
-describe('suggested fixes for common spellings', () => {
+describe("other charts' spellings read as typed (2026-12-08)", () => {
   it.each([
-    ['Cmin7', 'Cm7'],
-    ['Cmi7', 'Cm7'],
-    ['Cma7', 'Cmaj7'],
-    ['CΔ7', 'C^7'],
-    ['C°7', 'Co7'],
+    ['Cmin7', 'Cmin7', 'Cm7'],
+    ['Cmi7', 'Cmi7', 'Cm7'],
+    ['Cma7', 'Cma7', 'Cmaj7'],
+    ['CΔ7', 'CΔ7', 'Cmaj7'],
+    ['C°7', 'C°7', 'Cdim7'],
+    ['Cm(maj7)', 'Cm(maj7)', 'CmM7'],
+    ['CmMaj7', 'CmMaj7', 'CmM7'],
+    ['C-(^7)', 'C−(maj7)', 'CmM7'],
+    ['C(add9)', 'C(add9)', 'Cadd9'],
+    ['C6/9', 'C6/9', 'C6/9'],
+    ['B♭7', 'B♭7', 'B♭7'],
+    ['Cm6/9', 'Cm6/9', 'Cm6/9'],
+    ['CMaj7', 'CMaj7', 'Cmaj7'],
+    ['DbMaj9', 'D♭Maj9', 'D♭maj9'],
+    ['CMA7', 'CMA7', 'Cmaj7'],
+    ['CMin7', 'CMin7', 'Cm7'],
+    ['C7+', 'C7+', 'Caug7'],
+    ['C7aug', 'C7aug', 'Caug7'],
+    ['C+maj7', 'C+maj7', 'Cmaj7♯5'],
+    ['Cm9(maj7)', 'Cm9(maj7)', 'CmM9'],
+    ['C7+/E', 'C7+/E', 'Caug7/E'],
+    ['Cmin7b5', 'Cmin7♭5', 'Cm7♭5']
+  ])('%s shows as %s, means %s', (typed, shown, meaning) => {
+    const { document, diagnostics } = parse(`key: C\n\n${typed}, F`)
+    expect(diagnostics).toEqual([])
+    const chord = barLines(document)[0].bars[0].chords[0].chord!
+    expect(formatChord(chord)).toBe(shown)
+    expect(chordMeaning(chord)).toBe(meaning)
+  })
+  it('reads a degree root too: 2min7 in C is Dmin7', () => {
+    const chord = barLines(parse('key: C\n\n2min7').document)[0].bars[0].chords[0].chord!
+    expect(formatChord(chord)).toBe('Dmin7')
+  })
+})
+
+describe('suggested fixes for - and + numbers (overlap with minor, augmented)', () => {
+  it.each([
     ['Cm7-5', 'Cm7b5'],
     ['C7+9', 'C7#9'],
     ['C7(-9)', 'C7(b9)'],
-    ['Cm(maj7)', 'CmM7'],
-    ['CmMaj7', 'CmM7'],
-    ['C-(^7)', 'C-^7'],
-    ['C(add9)', 'Cadd9'],
-    ['C6/9', 'C69'],
-    ['B♭7', 'Bb7'],
-    ['2min7', '2m7'],
-    ['Cm6/9', 'Cm69'],
-    ['CMaj7', 'Cmaj7'],
-    ['DbMaj9', 'Dbmaj9'],
-    ['CMA7', 'Cmaj7'],
-    ['CMin7', 'Cm7'],
-    ['C7+', 'C+7'],
-    ['C7aug', 'C+7'],
-    ['C+maj7', 'Cmaj7#5'],
-    ['C+M7', 'Cmaj7#5'],
-    ['Cm9(maj7)', 'CmM9'],
-    ['C7+/E', 'C+7/E']
+    ['Cmin7-5', 'Cm7b5']
   ])('%s → %s', (typed, fixed) => {
     const line = `key: C\n\n${typed}, F`
     const [d] = parse(line).diagnostics
@@ -542,8 +557,8 @@ describe('suggested fixes for common spellings', () => {
     expect(d.fix).toEqual({ from: 0, to: typed.length, insert: fixed })
   })
   it('fixes only the chord, not its marks', () => {
-    const [d] = parse("key: C\n\nF, 'Cmin7*").diagnostics
-    expect(d.fix).toEqual({ from: 4, to: 9, insert: 'Cm7' })
+    const [d] = parse("key: C\n\nF, 'Cm7-5*").diagnostics
+    expect(d.fix).toEqual({ from: 4, to: 9, insert: 'Cm7b5' })
   })
   it('offers nothing it cannot fix', () => {
     for (const typed of ['Xq7', 'C7-', 'H7']) {

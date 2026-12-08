@@ -1,7 +1,7 @@
 // Splits a chord into the pieces a theme draws: root, inline quality, superscript, bass (SYNTAX 6).
 
 import { formatNote } from './key'
-import { formatAlterations, formatChord, type Chord } from './chord'
+import { chordMeaning, formatAlterations, formatChord, formatWritten, type Chord } from './chord'
 import type { ChordStyle } from './theme'
 
 export interface ChordParts {
@@ -16,6 +16,17 @@ export interface ChordParts {
 }
 
 export function chordParts(chord: Chord, style: ChordStyle): ChordParts {
+  // Other charts' spelling is drawn as typed (2026-12-08).
+  if (chord.written !== undefined) {
+    const written = formatWritten(chord.written)
+    const inline = style.extensionStyle === 'inline'
+    return {
+      root: formatNote(chord.root),
+      inline: inline ? written : '',
+      sup: inline ? '' : written,
+      bass: chord.bass ? '/' + formatNote(chord.bass) : ''
+    }
+  }
   const ext = chord.extension === '69' ? '6/9' : (chord.extension ?? '')
   const maj = style.symbols ? '△' : 'maj'
   let inline = ''
@@ -82,7 +93,8 @@ export function chordParts(chord: Chord, style: ChordStyle): ChordParts {
  * only differs from what was typed by ♯/♭ vs #/b or letter case (`f#7` needs no hint).
  */
 export function chordHint(source: string, chord: Chord): string | null {
-  const normal = formatChord(chord)
+  // Written another way (`Cmin7`): the hint says what it means in our spelling.
+  const normal = chord.written !== undefined ? chordMeaning(chord) : formatChord(chord)
   const plain = (s: string): string => s.replace(/♯/g, '#').replace(/♭/g, 'b').toLowerCase()
   return plain(normal) === plain(source) ? null : normal
 }
