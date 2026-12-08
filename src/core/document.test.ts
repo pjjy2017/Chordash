@@ -524,7 +524,17 @@ describe('suggested fixes for common spellings', () => {
     ['C6/9', 'C69'],
     ['B♭7', 'Bb7'],
     ['2min7', '2m7'],
-    ['Cm6/9', 'Cm69']
+    ['Cm6/9', 'Cm69'],
+    ['CMaj7', 'Cmaj7'],
+    ['DbMaj9', 'Dbmaj9'],
+    ['CMA7', 'Cmaj7'],
+    ['CMin7', 'Cm7'],
+    ['C7+', 'C+7'],
+    ['C7aug', 'C+7'],
+    ['C+maj7', 'Cmaj7#5'],
+    ['C+M7', 'Cmaj7#5'],
+    ['Cm9(maj7)', 'CmM9'],
+    ['C7+/E', 'C+7/E']
   ])('%s → %s', (typed, fixed) => {
     const line = `key: C\n\n${typed}, F`
     const [d] = parse(line).diagnostics
@@ -536,7 +546,7 @@ describe('suggested fixes for common spellings', () => {
     expect(d.fix).toEqual({ from: 4, to: 9, insert: 'Cm7' })
   })
   it('offers nothing it cannot fix', () => {
-    for (const typed of ['Xq7', 'C7+', 'H7']) {
+    for (const typed of ['Xq7', 'C7-', 'H7']) {
       expect(parse(`${typed}, F`).diagnostics[0].fix).toBeUndefined()
     }
   })
