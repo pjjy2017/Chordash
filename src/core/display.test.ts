@@ -34,7 +34,11 @@ describe('symbol style', () => {
     ['c7s', 'C^(7sus4)'],
     ['C69', 'C^(6/9)'],
     ['B7alt', 'B^(7alt)'],
-    ['A7/C#', 'A^(7)/C♯']
+    ['A7/C#', 'A^(7)/C♯'],
+    ['C2', 'C^(2)'],
+    ['C-2', 'C−^(2)'],
+    ['C7(13)', 'C^(7(13))'],
+    ['C-7(b9,11)', 'C−^(7(♭9,11))']
   ])('%s → %s', (input, expected) => expect(show(input)).toBe(expected))
 })
 

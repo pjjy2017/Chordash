@@ -186,7 +186,8 @@
             <button role="menuitem" data-command="new" class="narrow-only">
               <span class="icon" data-icon="file-plus"></span>새 파일<kbd>Ctrl+N</kbd>
             </button>
-            <button role="menuitem" data-command="palette">
+            <!-- Keyboard search: not on touch screens (2026-12-08). -->
+            <button role="menuitem" data-command="palette" class="fine-only">
               <span class="icon" data-icon="search"></span>명령 찾기<kbd>Ctrl+K</kbd>
             </button>
             <!-- Phones (2026-12-07): the toolbar is one line, so these live here. -->

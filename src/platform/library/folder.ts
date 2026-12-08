@@ -7,7 +7,8 @@
 
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-import { SONG_REMOVED } from '../events'
+import { applyChange, readHeaderLine, setHeaderLine } from '../../core/header'
+import { SONG_REMOVED, SONG_RENAMED } from '../events'
 
 export const FOLDER = 'Chordash'
 const directory = Directory.Documents
@@ -438,6 +439,47 @@ export function chooseInFolder(
           open.disabled = chosen.size === 0
         })
         li.append(name, date)
+        if (!multiple && (place.rename || extension === '.chord')) {
+          // Long press (phones) or right click: 이름 바꾸기 · 복제 for this song (2026-12-08).
+          const ask = (): void => rowMenu(place, file.name, extension, li, show)
+          let timer = 0
+          let pressed = false
+          let start = { x: 0, y: 0 }
+          const stop = (): void => window.clearTimeout(timer)
+          name.addEventListener('pointerdown', (e) => {
+            pressed = false
+            if (e.pointerType === 'mouse') return
+            start = { x: e.clientX, y: e.clientY }
+            timer = window.setTimeout(() => {
+              pressed = true
+              navigator.vibrate?.(8)
+              ask()
+            }, 500)
+          })
+          name.addEventListener('pointermove', (e) => {
+            if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) stop()
+          })
+          for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const)
+            name.addEventListener(type, stop)
+          name.addEventListener('contextmenu', (e) => {
+            e.preventDefault()
+            if (!pressed) {
+              stop()
+              pressed = true
+              ask()
+            }
+          })
+          // The click that ends a long press does not open the song.
+          name.addEventListener(
+            'click',
+            (e) => {
+              if (!pressed) return
+              pressed = false
+              e.stopImmediatePropagation()
+            },
+            { capture: true }
+          )
+        }
         if (place.fileAction) {
           const action = button(place.fileAction.label)
           const run = place.fileAction.run
@@ -507,6 +549,114 @@ export function chooseInFolder(
     dialog.showModal()
     void show()
   })
+}
+
+/** A name in `store` not taken yet: `name`, else `name 2`, `name 3`… */
+async function freeIn(store: LibraryStore, base: string, extension: string): Promise<string> {
+  for (let n = 1; ; n++) {
+    const candidate = safeName(n === 1 ? base : `${base} ${n}`, extension)
+    if (!(await store.exists(candidate))) return candidate
+  }
+}
+
+/**
+ * The row's own actions (2026-12-08): 이름 바꾸기 (the file's name; the title inside stays) and
+ * 복제 (a copy next to it, titled "(사본)"). 취소 or Esc puts the row back.
+ */
+function rowMenu(
+  place: LibraryStore,
+  fileName: string,
+  extension: string,
+  li: HTMLLIElement,
+  refresh: () => Promise<void>
+): void {
+  const shown = fileName.slice(0, -extension.length)
+  const before = [...li.childNodes]
+  const restore = (): void => {
+    li.classList.remove('row-menu')
+    li.replaceChildren(...before)
+  }
+  const fail = (what: string, error: unknown): void =>
+    window.alert(`${what} 못했어요: ${error instanceof Error ? error.message : String(error)}`)
+  const cancel = button('취소', 'folder-row-cancel')
+  cancel.addEventListener('click', restore)
+  li.classList.add('row-menu')
+
+  const renameForm = (): void => {
+    const input = document.createElement('input')
+    input.className = 'folder-rename'
+    input.value = shown
+    input.spellcheck = false
+    input.autocomplete = 'off'
+    input.enterKeyHint = 'done'
+    input.setAttribute('aria-label', '새 이름')
+    const ok = button('바꾸기', 'primary')
+    const run = async (): Promise<void> => {
+      const wanted = input.value.trim()
+      if (!wanted || wanted === shown) return restore()
+      const to = safeName(wanted, extension)
+      try {
+        if (await place.exists(to)) {
+          window.alert(`'${to.slice(0, -extension.length)}'은(는) 이미 있어요.`)
+          input.focus()
+          return
+        }
+        await place.rename!(fileName, to)
+      } catch (error) {
+        return fail('이름을 바꾸지', error)
+      }
+      window.dispatchEvent(
+        new CustomEvent(SONG_RENAMED, {
+          detail: { from: `${place.id}:${fileName}`, to: { id: `${place.id}:${to}`, name: to } }
+        })
+      )
+      void refresh()
+    }
+    ok.addEventListener('click', () => void run())
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        void run()
+      } else if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        restore()
+      }
+    })
+    li.replaceChildren(input, ok, cancel)
+    input.focus()
+    input.select()
+  }
+
+  const duplicate = async (): Promise<void> => {
+    try {
+      const text = await place.read(fileName)
+      if (text === null) return fail('복제하지', new Error('파일이 없어요.'))
+      const title = readHeaderLine(text, 'title')
+      const copy = title ? applyChange(text, setHeaderLine(text, 'title', `${title} (사본)`)) : text
+      await place.write(await freeIn(place, `${shown} (사본)`, extension), copy)
+    } catch (error) {
+      return fail('복제하지', error)
+    }
+    void refresh()
+  }
+
+  const label = document.createElement('span')
+  label.className = 'folder-row-name'
+  label.textContent = shown
+  const actions: HTMLButtonElement[] = []
+  if (place.rename) {
+    const rename = button('이름 바꾸기')
+    rename.addEventListener('click', renameForm)
+    actions.push(rename)
+  }
+  if (extension === '.chord') {
+    const copy = button('복제')
+    copy.addEventListener('click', () => void duplicate())
+    actions.push(copy)
+  }
+  li.replaceChildren(label, ...actions, cancel)
+  actions[0]?.focus()
 }
 
 /**

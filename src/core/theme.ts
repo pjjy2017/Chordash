@@ -24,6 +24,8 @@ export interface LayoutMetrics {
   memoHeight: number
   /** Band above a row for an ending bracket and texts over bars (`"Break"`). */
   aboveHeight: number
+  /** Room at the top of a row whose chords have texts over them (`"Break"`, `^ …`). */
+  overGap: number
   /** A standalone directive line (`"드럼 4마디"`). */
   directiveHeight: number
   /** A row is at least this many bars wide; shorter rows leave the right side empty. */
@@ -64,6 +66,7 @@ const A4_METRICS: LayoutMetrics = {
   formHeight: 9,
   memoHeight: 4.5,
   aboveHeight: 5,
+  overGap: 2.5,
   directiveHeight: 6,
   minBarsPerRow: 4
 }

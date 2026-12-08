@@ -15,7 +15,8 @@ export type Quality =
   /** `C5`: root and fifth only (2026-12-06). */
   | 'power'
 
-export type Extension = '6' | '69' | '7' | '9' | '11' | '13'
+/** `2` and `4` (`C2`, `C4`, 2026-12-08) are kept as written: other charts' add2 / sus4 shorthand. */
+export type Extension = '2' | '4' | '6' | '69' | '7' | '9' | '11' | '13'
 
 /** Root or bass as typed: an absolute note or a scale degree relative to the key. */
 export type PitchSpec =
@@ -27,7 +28,10 @@ export interface ChordSpec {
   quality: Quality
   extension: Extension | null
   add: string | null
-  /** Alterations as typed, normalized to `b`/`#` + number, e.g. `b9`, `#11`. */
+  /**
+   * Alterations as typed, normalized to `b`/`#` + number, e.g. `b9`, `#11`; a tension in
+   * parentheses without an accidental is just its number (`C7(13)` → `13`, 2026-12-08).
+   */
   alterations: string[]
   /** `alt` (altered dominant). */
   altered: boolean
@@ -94,6 +98,8 @@ const SUS_TOKENS: [string, Quality][] = [
 const EXTENSIONS: Extension[] = ['13', '11', '69', '9', '7', '6']
 const ADD_DEGREES = ['13', '11', '9', '4', '2']
 const ALTERATION = /^([b#])(13|11|9|5)/
+/** Inside parentheses also a plain tension: `C7(13)`, `Cm7(11)`, `C7(b9,13)` (2026-12-08). */
+const IN_PARENS = /^(?:[b#](?:13|11|9|5)|13|11|9)$/
 
 class Cursor {
   pos = 0
@@ -154,9 +160,8 @@ function parseAlterations(c: Cursor, out: string[]): Result<null> {
       const inner = c.text.slice(c.pos + 1, close)
       const parts = inner.split(',')
       for (const part of parts) {
-        const m = ALTERATION.exec(part)
-        if (!m || m[0] !== part) return fail('unexpected', `알 수 없는 변형: (${inner})`)
-        out.push(m[0])
+        if (!IN_PARENS.test(part)) return fail('unexpected', `알 수 없는 변형: (${inner})`)
+        out.push(part)
       }
       c.pos = close + 1
       continue
@@ -182,6 +187,14 @@ export function parseChordSpec(text: string): Result<ChordSpec> {
   let sus = quality === 'major' ? c.eatAny(SUS_TOKENS) : null
 
   let extension = EXTENSIONS.find((e) => c.eat(e)) ?? null
+  // `C2`, `Cm2`, `C4` as other charts write them, kept as written (2026-12-08).
+  if (extension === null && (quality === 'major' || quality === 'minor') && sus === null) {
+    const short = /^[24](?=$|[/(])/.exec(c.rest)?.[0] as '2' | '4' | undefined
+    if (short) {
+      c.pos++
+      extension = short
+    }
+  }
 
   // `c7s`, `C7sus4`: sus may follow the extension.
   if (quality === 'major' && sus === null) sus = c.eatAny(SUS_TOKENS)
@@ -326,15 +339,26 @@ export function formatQuality(chord: Pick<Chord, 'quality' | 'extension'>): stri
 }
 
 function formatAlteration(alt: string): string {
+  if (alt[0] !== 'b' && alt[0] !== '#') return alt
   return formatAccidental(alt[0] === '#' ? 1 : -1) + alt.slice(1)
+}
+
+/**
+ * Alterations after the quality: `♭9♯11`, or `(♭9)` with no number before them (C(♭9), not C♭9).
+ * A plain tension keeps its parentheses, with the others: `7(13)`, `7(♭9,13)`.
+ */
+export function formatAlterations(alterations: string[], before: string): string {
+  if (alterations.length === 0) return ''
+  const shown = alterations.map(formatAlteration)
+  if (alterations.some((a) => a[0] !== 'b' && a[0] !== '#')) return `(${shown.join(',')})`
+  const joined = shown.join('')
+  return /[0-9]/.test(before) ? joined : `(${joined})`
 }
 
 /** Normal form (SYNTAX 7): `B♭maj7`, `E7♭9`, `A7/C♯`. */
 export function formatChord(chord: Chord): string {
   const quality = formatQuality(chord)
-  let alterations = chord.alterations.map(formatAlteration).join('')
-  // Without a number before them, alterations would read as part of the root: C(♭9), not C♭9.
-  if (alterations && !/[0-9]/.test(quality)) alterations = `(${alterations})`
+  const alterations = formatAlterations(chord.alterations, quality)
   return (
     formatNote(chord.root) +
     quality +

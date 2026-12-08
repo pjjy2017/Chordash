@@ -44,6 +44,7 @@ import {
 import {
   platform,
   SONG_REMOVED,
+  SONG_RENAMED,
   type FileRef,
   type ImportedFile,
   type OpenResult
@@ -567,6 +568,15 @@ window.addEventListener(SONG_REMOVED, (e) => {
     forgetDraft()
     load('', null)
   }
+})
+
+// The open song renamed in the list: keep saving it under its new name.
+window.addEventListener(SONG_RENAMED, (e) => {
+  const { from, to } = (e as CustomEvent<{ from: string; to: FileRef }>).detail
+  if (file?.id !== from) return
+  file = to
+  rememberLastSong(to)
+  reportState()
 })
 
 /** The song open last, from this browser's song list: it opens again next time (web). */
