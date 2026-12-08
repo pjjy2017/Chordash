@@ -341,12 +341,17 @@
                 placeholder="고른 칸의 코드 (예: C7) + Enter"
                 spellcheck="false"
                 autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                enterkeyhint="done"
               />
               <button type="button" data-stop="x" title="코드 없이 치는 자리">x</button>
               <button type="button" data-stop="erase">지우기</button>
             </div>
+            <!-- Chords to tap into the chosen box (2026-12-08). -->
+            <div class="stop-chips" hidden></div>
             <p class="stop-tip">
-              칸을 고르고 x 또는 코드 이름을 입력해요. 고른 칸을 다시 누르면 x ↔ 빈칸.
+              칸을 누르면 x, 다시 누르면 빈칸. 코드는 칸을 누른 뒤 아래 코드를 누르거나 칸에 써요.
             </p>
           </div>
           <div id="editor" class="editor-host"></div>

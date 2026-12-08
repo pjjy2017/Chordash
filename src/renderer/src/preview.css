@@ -705,12 +705,12 @@ body {
 }
 
 .rhythm .chord {
-  font-size: 4.6mm;
+  font-size: 5.2mm;
   padding: 0;
 }
 
 .rhythm .hit {
-  font-size: 4mm;
+  font-size: 4.4mm;
   font-weight: 700;
   padding-left: 0.2mm;
 }
@@ -722,9 +722,10 @@ body {
   bottom: 1.2mm;
   height: 1.6mm;
   background:
-    repeating-linear-gradient(to right, currentColor 0 0.15mm, transparent 0.15mm calc(100% / 4)) 0
+    repeating-linear-gradient(to right, currentColor 0 0.22mm, transparent 0.22mm calc(100% / 4)) 0
       0 / 100% 100% no-repeat,
-    repeating-linear-gradient(to right, currentColor 0 0.1mm, transparent 0.1mm calc(100% / 16)) 0
-      100% / 100% 40% no-repeat;
-  opacity: 0.6;
+    repeating-linear-gradient(to right, currentColor 0 0.14mm, transparent 0.14mm calc(100% / 16))
+      0 100% / 100% 45% no-repeat;
+  /* Darker than before (2026-12-08): the ruler was hard to see on phones and on paper. */
+  opacity: 0.85;
 }

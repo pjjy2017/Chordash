@@ -18,6 +18,8 @@ interface Row {
   show?: string
   /** How many bars wide the drawing is. */
   slots?: number
+  /** Width of one bar in the drawing (mm), when the default is too narrow (stop time). */
+  barMm?: number
 }
 
 interface Group {
@@ -39,12 +41,38 @@ const GROUPS: Group[] = [
       { keys: ['␣', '␣'], meaning: '빈 박 (C␣␣F G = 2박 비움)', show: 'C  F G', slots: 1 },
       { keys: [',', ','], meaning: '빈 마디 (앞 코드 계속)', show: 'C, , F', slots: 3 },
       { keys: ['%'], meaning: '한 마디 반복 (마디에 혼자)', show: 'C, %', slots: 2 },
-      { keys: ['nc'], meaning: '코드 없음', show: 'nc', slots: 1 },
+      { keys: ['nc'], meaning: '코드 없음', show: 'nc', slots: 1 }
+    ]
+  },
+  {
+    // 2026-12-08: its own group with pictures, as the numbers need a word of explanation.
+    title: '스톱타임 (한 마디 = 16칸)',
+    rows: [
       {
         keys: ['<', '>'],
-        meaning: '스톱타임: 16칸 중 그 칸에 (x = 코드 없이)',
+        meaning: '< > 안에 칸 번호 + 코드나 x. 1박=1, 2박=5, 3박=9, 4박=13',
+        show: '<1x 5x 9x 13x>',
+        slots: 1,
+        barMm: 44
+      },
+      {
+        // Not a key to type: a beat's "&" is its number + 2 (beat names are on hold, 2026-12-08).
+        keys: ['뒷박'],
+        meaning: '뒷박(&)은 박 번호 + 2: 1&=3, 2&=7, 3&=11, 4&=15',
         show: '<1C7, 7x, 11x, 13F7>',
-        slots: 1
+        slots: 1,
+        barMm: 44
+      },
+      {
+        keys: ['x'],
+        meaning: 'x는 코드 없이 치는 자리, 번호만 써도 x. 안 쓴 칸은 쉼',
+        show: '<1, 4, 7, 11>',
+        slots: 1,
+        barMm: 44
+      },
+      {
+        keys: ['스톱타임'],
+        meaning: '제목 줄의 [스톱타임] 단추: 칸을 눌러 x, 코드는 칸을 누르고 고르기'
       }
     ]
   },
@@ -107,7 +135,7 @@ function rowHtml(row: Row): string {
   const keys = row.keys.map(keycap).join('')
   const picture = row.show
     ? `<span class="key-arrow">→</span>` +
-      `<span class="key-pic" style="--pic-w:${(row.slots ?? 1) * PIC_BAR_MM + (row.show.includes(')') ? 15 : 6)}mm">` +
+      `<span class="key-pic" style="--pic-w:${(row.slots ?? 1) * (row.barMm ?? PIC_BAR_MM) + (row.show.includes(')') ? 15 : 6)}mm">` +
       snippetHtml(`key: C\n${row.show}`, DEFAULT_THEME, row.slots ?? 1) +
       `</span>`
     : ''
