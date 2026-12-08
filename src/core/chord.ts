@@ -270,6 +270,14 @@ export function respellChord(text: string): string | null {
     .replace(/^m\((?:maj|M|\^)7\)/, 'mM7')
     .replace(/^-\((?:maj|M|\^)7\)/, '-^7')
     .replace(/^m[Mm]aj7/, 'mM7')
+    // Capitalised words: CMaj7, CMA7, CMin7.
+    .replace(/^(?:Maj|MAJ|MA)(?=\d|$|\/|\()/, 'maj')
+    .replace(/^(?:Min|MIN|MI)(?=\d|$|\/|\()/, 'm')
+    // Augmented written after the number or with maj7: C7+, C7aug, C+maj7.
+    .replace(/^(7|9|11|13)(?:\+|aug)$/, '+$1')
+    .replace(/^(7|9|11|13)(?:\+|aug)(?=\/)/, '+$1')
+    .replace(/^(?:\+|aug)(?:maj|M|\^)(7|9|13)/, 'maj$1#5')
+    .replace(/^m(9|11|13)\((?:maj|M|\^)7\)/, 'mM$1')
     .replace(/\((add\d+)\)/, '$1')
     .replace(/6\/9/, '69')
     .replace(/^mi(?:n)?(?=\d|$|\/|\(|[b#^s])/, 'm')
