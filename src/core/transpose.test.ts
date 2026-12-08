@@ -88,6 +88,9 @@ describe('transpositionEdits (원본에 적용)', () => {
   it('moves power chords (C5/G → D5/A)', () => {
     expect(applyTo('key: C\nC5/G, 45', 'D')).toBe('key: D\nD5/A, 45')
   })
+  it("keeps other charts' spelling when transposing (2026-12-08)", () => {
+    expect(applyTo('key: C\nCmin7, CMaj7/E, G7+', 'D')).toBe('key: D\nDmin7, DMaj7/F#, A7+')
+  })
   it('moves C2, C4 and tensions in parentheses as written (2026-12-08)', () => {
     expect(applyTo('key: C\nC2/E, Cm7(11), F7(b9,13), C4', 'D')).toBe(
       'key: D\nD2/F#, Dm7(11), G7(b9,13), D4'

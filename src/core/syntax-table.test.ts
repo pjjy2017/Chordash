@@ -38,7 +38,7 @@ function show(input: string, key: Key | null): string {
 }
 
 const chordTables: [string, string | null, number][] = [
-  ['7.1', null, 46],
+  ['7.1', null, 52],
   ['7.2', 'E', 17],
   ['7.3', 'F', 4]
 ]
@@ -56,7 +56,7 @@ for (const [section, keyName, count] of chordTables) {
 
 describe('SYNTAX 7.4 오류', () => {
   const rows = tableRows('7.4')
-  it('has the expected number of rows', () => expect(rows).toHaveLength(4))
+  it('has the expected number of rows', () => expect(rows).toHaveLength(5))
   for (const [input, expected] of rows) {
     // `(key 없음)` rows are parsed without a key; the others have no degrees in range anyway.
     it(`${input} → ${expected}`, () => expect(show(code(input), null)).toBe(expected))

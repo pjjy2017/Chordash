@@ -33,17 +33,17 @@ describe('normalizeChord', () => {
     ['Am7', 'Am7'],
     ['bm', 'Bm'],
     ['b7', 'B7'],
-    ['Am(maj7)', 'AmM7'],
-    ['C(add9)', 'Cadd9'],
-    ['C6/9', 'C69'],
+    ['Am(maj7)', 'Am(maj7)'],
+    ['C(add9)', 'C(add9)'],
+    ['C6/9', 'C6/9'],
     ['Cm7-5', 'Cm7b5'],
     ['C7+9', 'C7#9'],
-    ['Cmin7', 'Cm7'],
-    ['C△7', 'C^7'],
-    ['B♭maj7', 'Bbmaj7'],
+    ['Cmin7', 'Cmin7'],
+    ['C△7', 'C△7'],
+    ['B♭maj7', 'B♭maj7'],
     ['N.C.', 'nc'],
     ['G/B', 'G/B'],
-    ['B♭−7', 'Bb-7']
+    ['B♭−7', 'B♭−7']
   ])('%s → %s', (input, expected) => expect(normalizeChord(input)).toBe(expected))
   it.each(['the', 'Love', 'A-ha!', '가사', '7'])('%s is not a chord', (word) =>
     expect(normalizeChord(word)).toBeNull()

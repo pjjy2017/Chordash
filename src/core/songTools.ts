@@ -1,7 +1,7 @@
 // Song tools (1.5): replacing one chord everywhere, and new songs from a pattern — the current
 // song's structure without its chords, or a common form (AABA, blues).
 
-import { formatChord, parseChord } from './chord'
+import { chordMeaning, parseChord } from './chord'
 import { parse, type ChordDocument } from './document'
 import { applyChange, readHeaderLine, setHeaderLine, type TextChange } from './header'
 import type { LineRange } from './transpose'
@@ -50,12 +50,12 @@ export function chordReplaceEdits(
     const target = parseChord(wanted, section.key)
     if (!target.ok) continue
     readable = true
-    const name = formatChord(target.value)
+    const name = chordMeaning(target.value)
     for (const item of section.items) {
       if (item.type !== 'bars') continue
       if (range && (item.line < range.from || item.line > range.to)) continue
       for (const chord of item.bars.flatMap((b) => b.chords)) {
-        if (!chord.chord || formatChord(chord.chord) !== name) continue
+        if (!chord.chord || chordMeaning(chord.chord) !== name) continue
         const at = starts[item.line - 1] + chord.from
         result.edits.push({ from: at, to: at + chord.source.length, insert })
         result.changed++
