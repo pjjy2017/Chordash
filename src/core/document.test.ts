@@ -544,21 +544,21 @@ describe("other charts' spellings read as typed (2026-12-08)", () => {
   })
 })
 
-describe('suggested fixes for - and + numbers (overlap with minor, augmented)', () => {
+describe('- and + before a number read as flat and sharp (2026-12-08)', () => {
   it.each([
-    ['Cm7-5', 'Cm7b5'],
-    ['C7+9', 'C7#9'],
-    ['C7(-9)', 'C7(b9)'],
-    ['Cmin7-5', 'Cm7b5']
-  ])('%s → %s', (typed, fixed) => {
-    const line = `key: C\n\n${typed}, F`
-    const [d] = parse(line).diagnostics
-    expect(d.severity).toBe('error')
-    expect(d.fix).toEqual({ from: 0, to: typed.length, insert: fixed })
-  })
-  it('fixes only the chord, not its marks', () => {
-    const [d] = parse("key: C\n\nF, 'Cm7-5*").diagnostics
-    expect(d.fix).toEqual({ from: 4, to: 9, insert: 'Cm7b5' })
+    ['Cm7-5', 'Cm7−5', 'Cm7♭5'],
+    ['C7+9', 'C7+9', 'C7♯9'],
+    ['C7(-9)', 'C7(−9)', 'C7♭9'],
+    ['C7-9', 'C7−9', 'C7♭9'],
+    ['C7(+11)', 'C7(+11)', 'C7♯11'],
+    ['Cmin7-5', 'Cmin7−5', 'Cm7♭5'],
+    ['C7+', 'C7+', 'Caug7']
+  ])('%s shows as %s, means %s', (typed, shown, meaning) => {
+    const { document, diagnostics } = parse(`key: C\n\n${typed}, F`)
+    expect(diagnostics).toEqual([])
+    const chord = barLines(document)[0].bars[0].chords[0].chord!
+    expect(formatChord(chord)).toBe(shown)
+    expect(chordMeaning(chord)).toBe(meaning)
   })
   it('offers nothing it cannot fix', () => {
     for (const typed of ['Xq7', 'C7-', 'H7']) {

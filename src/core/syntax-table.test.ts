@@ -38,7 +38,7 @@ function show(input: string, key: Key | null): string {
 }
 
 const chordTables: [string, string | null, number][] = [
-  ['7.1', null, 52],
+  ['7.1', null, 54],
   ['7.2', 'E', 17],
   ['7.3', 'F', 4]
 ]
