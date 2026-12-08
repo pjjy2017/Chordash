@@ -170,7 +170,9 @@ export function createWebPlatform(): Platform {
       ai: false,
       printPdf: true,
       setlistKeepsSongs: false,
-      offersDesktopApp: true,
+      // The desktop and Android apps are on hold while the web version is developed
+      // (2026-12-08): no download link until they are brought up to date.
+      offersDesktopApp: false,
       legalLinks: true,
       libraryDialog: true
     },

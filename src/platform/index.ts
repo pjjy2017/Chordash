@@ -8,7 +8,7 @@ import { createWebPlatform } from './web'
 import type { Platform } from './types'
 
 export type * from './types'
-export { SONG_REMOVED } from './events'
+export { SONG_REMOVED, SONG_RENAMED } from './events'
 
 /**
  * Development only: `?platform=android` tries the Android screens in a browser, where the

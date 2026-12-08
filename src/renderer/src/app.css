@@ -1609,6 +1609,13 @@ textarea {
 
 /* --- Phone chord keyboard (chordKeyboard.ts) ------------------------------------------ */
 
+/* Keyboard-only tools (명령 찾기) are hidden on touch screens. */
+@media (pointer: coarse) {
+  .fine-only {
+    display: none !important;
+  }
+}
+
 /* The keyboard toggle only makes sense on touch screens. */
 @media (pointer: fine) {
   .touch-only {
@@ -2704,6 +2711,35 @@ button.chip-toggle:hover {
 
 .folder-files .folder-undo {
   font-weight: 600;
+}
+
+/* Long press / right click on a song: 이름 바꾸기 · 복제 in the row (2026-12-08). */
+.folder-files li.row-menu {
+  flex-wrap: wrap;
+  background: var(--ink-soft);
+}
+
+.folder-files .folder-row-name {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.folder-files .folder-rename {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: max(16px, 1em);
+}
+
+.folder-files .folder-file {
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* --- 명령 찾기 (Ctrl+K / ⌘K, 2026-12-07) ------------------------------------------------------ */

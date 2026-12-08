@@ -22,6 +22,7 @@ const M: LayoutMetrics = {
   formHeight: 10,
   memoHeight: 4,
   aboveHeight: 6,
+  overGap: 2,
   directiveHeight: 7,
   minBarsPerRow: 4
 }
@@ -127,10 +128,10 @@ describe('song-form parts on the page', () => {
 describe('Phase 6 heights', () => {
   const heights = (text: string): number[] => pagesOf(text)[0].blocks.map((b) => b.height)
   it('adds a line per colour memo and a band for endings; texts over bars sit in the row', () => {
-    // row 10, memo 4 each, above 6; lyrics and texts over bars add nothing (1.7.3)
+    // row 10, memo 4 each, above 6; lyrics add nothing (1.7.3), texts over bars add 2 (2026-12-08)
     expect(heights('{teal: a}\n{red: b}\n| C |')).toEqual([18])
     expect(heights('1. C, D')).toEqual([16])
-    expect(heights('C, "Break" nc')).toEqual([10])
+    expect(heights('C, "Break" nc')).toEqual([12])
     expect(heights('{teal: a}\n1. C\nl: cue')).toEqual([20])
   })
   it('gives standalone directives their own block', () => {
@@ -148,12 +149,12 @@ describe('rows with _ and ^ text (Phase 13)', () => {
     return block.height
   }
 
-  it('keeps the row height with lyrics under bars and ^ text over the line (1.7.3)', () => {
+  it('keeps the row height with lyrics; texts over the chords get a little room (2026-12-08)', () => {
     expect(rowHeight('C, F')).toBe(10)
     expect(rowHeight('C, F\n_ 가, 나')).toBe(10)
     expect(rowHeight('C, F _ 그대는 어디에')).toBe(10)
-    expect(rowHeight('^ 따-닷\nC, F')).toBe(10)
-    expect(rowHeight('^ Break, Fill\nC, F')).toBe(10)
+    expect(rowHeight('^ 따-닷\nC, F')).toBe(12)
+    expect(rowHeight('^ Break, Fill\nC, F')).toBe(12)
     // With per-bar texts too, a ^ line over the whole row keeps its own memo line.
     expect(rowHeight('^ 따-닷\nC, "Break" F')).toBe(14)
   })

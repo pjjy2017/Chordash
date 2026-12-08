@@ -1,7 +1,7 @@
 // Splits a chord into the pieces a theme draws: root, inline quality, superscript, bass (SYNTAX 6).
 
-import { formatAccidental, formatNote } from './key'
-import { formatChord, type Chord } from './chord'
+import { formatNote } from './key'
+import { formatAlterations, formatChord, type Chord } from './chord'
 import type { ChordStyle } from './theme'
 
 export interface ChordParts {
@@ -62,12 +62,8 @@ export function chordParts(chord: Chord, style: ChordStyle): ChordParts {
 
   if (chord.altered) sup += 'alt'
   if (chord.add) sup += 'add' + chord.add
-  let alterations = chord.alterations
-    .map((a) => formatAccidental(a[0] === '#' ? 1 : -1) + a.slice(1))
-    .join('')
-  // Same rule as the normal form: C(♭9), not C♭9.
-  if (alterations && !/[0-9]/.test(sup)) alterations = `(${alterations})`
-  sup += alterations
+  // Same rule as the normal form: C(♭9), not C♭9; C7(13).
+  sup += formatAlterations(chord.alterations, sup)
 
   if (style.extensionStyle === 'inline') {
     inline += sup

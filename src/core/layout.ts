@@ -20,6 +20,8 @@ export interface RowBlock {
   slots: number
   /** Height of the band above the bars (ending bracket, texts over bars); 0 if none. */
   above: number
+  /** Space at the top of the row so texts over its chords stand clear of the row above. */
+  lead: number
   height: number
 }
 
@@ -73,12 +75,16 @@ function rowBlock(line: BarLine, m: LayoutMetrics): RowBlock {
   // `^` lines over the whole row are drawn in the row when its bars have no texts of their own.
   const inRow = textsInRow(line) && !line.bars.some((b) => b.texts.length > 0)
   const memos = line.memos.filter((memo) => !(inRow && memo.color === 'ink')).length
+  // Texts over the chords (`"Break"`, a `^` line) get a little room of their own, so they do
+  // not read as the lyric of the row above (2026-12-08). A memo line above already gives room.
+  const lead = textsInRow(line) && memos === 0 ? m.overGap : 0
   return {
     type: 'row',
     line,
     slots: Math.max(m.minBarsPerRow, line.bars.length),
     above,
-    height: memos * m.memoHeight + above + m.rowHeight
+    lead,
+    height: memos * m.memoHeight + above + lead + m.rowHeight
   }
 }
 

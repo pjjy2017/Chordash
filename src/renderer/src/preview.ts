@@ -222,7 +222,7 @@ function blockHtml(block: PageBlock, theme: Theme, contentMm: number): string {
     )
     .join('')
   return (
-    `<div class="row" style="height:${block.height}mm">` +
+    `<div class="row" style="height:${block.height}mm${block.lead ? `;padding-top:${block.lead}mm` : ''}">` +
     memos +
     (block.above ? aboveHtml(block) : '') +
     `<div class="bar-row">` +
