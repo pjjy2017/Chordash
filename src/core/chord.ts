@@ -182,8 +182,9 @@ function parseAlterations(c: Cursor, out: string[]): Result<null> {
 export function parseChordSpec(text: string): Result<ChordSpec> {
   const strict = parseStrict(text)
   if (strict.ok) return strict
-  // Other charts' spelling (`Cmin7`, `CMaj7`, `C△7`, `C7+`) reads as typed (2026-12-08).
-  const ours = respell(text, false)
+  // Other charts' spelling (`Cmin7`, `CMaj7`, `C△7`, `C7+`, `Cm7-5`, `C7+9`) reads as typed
+  // (2026-12-08): `-` and `+` right before 5, 9, 11 or 13 after a number are ♭ and ♯.
+  const ours = respell(text, true)
   const read = ours === null ? null : parseStrict(ours)
   if (!read?.ok) return strict
   const rootLength = /^(?:[#b][1-7]|[1-7]|[A-Ga-g](?:[#b♭♯])?)/.exec(text)?.[0].length ?? 0

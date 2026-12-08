@@ -36,8 +36,8 @@ describe('normalizeChord', () => {
     ['Am(maj7)', 'Am(maj7)'],
     ['C(add9)', 'C(add9)'],
     ['C6/9', 'C6/9'],
-    ['Cm7-5', 'Cm7b5'],
-    ['C7+9', 'C7#9'],
+    ['Cm7-5', 'Cm7-5'],
+    ['C7+9', 'C7+9'],
     ['Cmin7', 'Cmin7'],
     ['C△7', 'C△7'],
     ['B♭maj7', 'B♭maj7'],
@@ -64,7 +64,7 @@ describe('sample: bar-line text (CP949)', () => {
         'Am7b5, D7, Gm6, % :.',
         '_ 여기는 가사 첫 줄 연습용',
         '[B]',
-        'Am7b5, D7(b9), Gm, Gm',
+        'Am7-5, D7(b9), Gm, Gm',
         'Cm7, F7, Bbmaj7, Ebmaj7 ||',
         ''
       ].join('\n')
