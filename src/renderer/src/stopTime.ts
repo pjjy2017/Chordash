@@ -1,7 +1,19 @@
-// Stop-time panel (1.8.1): the bar under the cursor as 16 boxes above the editor. Tap a box, then
+// Stop-time panel (1.8.1): the bar under the cursor as 16 boxes above the editor (12 in 3/4 and
+// 6/8, from the song's `time:` line — 2026-12-13). Tap a box, then
 // type x (a hit) or a chord name; the bar is written as `<1C7, 7x, 13F7>`.
 
-import { diatonicChords, stopSteps, stopTimeText, type Bar, type StopStep } from '../../core'
+import {
+  diatonicChords,
+  meterBeat,
+  meterSteps,
+  setHeaderLine,
+  stepCounts,
+  stopSteps,
+  stopTimeText,
+  type Bar,
+  type Meter,
+  type StopStep
+} from '../../core'
 import type { ChordEditor } from './editor'
 
 interface Found {
@@ -19,24 +31,38 @@ export function initStopTime(
   const grid = panel.querySelector<HTMLElement>('.stop-grid')!
   const chordInput = panel.querySelector<HTMLInputElement>('.stop-chord')!
   const chips = panel.querySelector<HTMLElement>('.stop-chips')!
-  const cells: HTMLButtonElement[] = []
-  // Each box says where it is in the beat, as counted aloud: 1 e & a, 2 e & a… (2026-12-08).
-  const COUNT = ['', 'e', '&', 'a']
-  for (let beat = 0; beat < 4; beat++) {
-    const group = document.createElement('div')
-    group.className = 'stop-beat'
-    for (let i = 0; i < 4; i++) {
+  const meterSelect = panel.querySelector<HTMLSelectElement>('.stop-meter select')!
+  let cells: HTMLButtonElement[] = []
+  let meter: Meter = '4/4'
+
+  /** The boxes for the song's meter, a group per beat, each saying how it is counted aloud. */
+  function buildGrid(): void {
+    const counts = stepCounts(meter)
+    const per = meterBeat(meter)
+    const unit = meter === '6/8' ? 8 : 4
+    grid.style.setProperty('--beats', String(counts.length / per))
+    grid.style.setProperty('--per', String(per))
+    cells = counts.map((count, i) => {
       const cell = document.createElement('button')
       cell.type = 'button'
       cell.className = 'stop-cell'
-      cell.dataset.step = String(beat * 4 + i)
-      cell.dataset.count = i === 0 ? String(beat + 1) : COUNT[i]
-      cell.title = `${beat + 1}박 ${i === 0 ? '' : COUNT[i] + ' '}— ${beat * 4 + i + 1}번 칸`
-      group.append(cell)
-      cells.push(cell)
-    }
-    grid.append(group)
+      cell.dataset.step = String(i)
+      cell.dataset.count = count
+      // `1 e & a` by quarters (2026-12-08); in 6/8 eighths are counted 1 & 2 & … 6 &.
+      const beat = Math.floor(i / (unit === 8 ? 2 : 4)) + 1
+      cell.title = `${beat}박${count === String(beat) ? '' : ' ' + count} — ${i + 1}번 칸`
+      return cell
+    })
+    const groups = Array.from({ length: counts.length / per }, (_, b) => {
+      const group = document.createElement('div')
+      group.className = 'stop-beat'
+      group.append(...cells.slice(b * per, (b + 1) * per))
+      return group
+    })
+    grid.replaceChildren(...groups)
+    meterSelect.value = meter
   }
+  buildGrid()
 
   let open = false
   let selected = 0
@@ -58,8 +84,14 @@ export function initStopTime(
   }
 
   function render(): void {
+    const songMeter = editor.parsed().document.time ?? '4/4'
+    if (songMeter !== meter) {
+      meter = songMeter
+      selected = Math.min(selected, meterSteps(meter) - 1)
+      buildGrid()
+    }
     found = barAtCursor()
-    steps = found ? stopSteps(found.bar) : Array(16).fill(null)
+    steps = found ? stopSteps(found.bar, meter) : Array(meterSteps(meter)).fill(null)
     panel.classList.toggle('no-bar', !found)
     where.textContent = found
       ? found.bar.rhythm
@@ -149,7 +181,7 @@ export function initStopTime(
   }
 
   function select(i: number, focus = true): void {
-    selected = Math.max(0, Math.min(15, i))
+    selected = Math.max(0, Math.min(cells.length - 1, i))
     render()
     if (focus) cells[selected].focus()
   }
@@ -215,6 +247,13 @@ export function initStopTime(
     if (on) render()
     else editor.view.focus()
   }
+
+  // The meter is the song's `time:` line; 4/4 is no line at all, as in songs from before.
+  meterSelect.addEventListener('change', () => {
+    const value = meterSelect.value as Meter
+    editor.change(setHeaderLine(editor.getText(), 'time', value === '4/4' ? null : value))
+    render()
+  })
 
   toggle.addEventListener('click', () => setOpen(!open))
   // Follows the cursor, but not while a box or the chord field is being used.

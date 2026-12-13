@@ -46,7 +46,7 @@ const GROUPS: Group[] = [
   },
   {
     // 2026-12-08: its own group with pictures, as the numbers need a word of explanation.
-    title: '스톱타임 (한 마디 = 16칸)',
+    title: '스톱타임 (한 마디 = 16칸, 3/4·6/8은 12칸)',
     rows: [
       {
         keys: ['<', '>'],
@@ -69,6 +69,12 @@ const GROUPS: Group[] = [
         show: '<1, 4, 7, 11>',
         slots: 1,
         barMm: 44
+      },
+      {
+        // 2026-12-13: the song's meter, from the panel's 박자 box or a `time:` line at the top.
+        keys: ['time:'],
+        meaning:
+          '3/4·6/8 곡은 맨 위에 time: 3/4 (또는 스톱타임 상자의 박자) → 한 마디 12칸. 3/4 박 = 1·5·9, 6/8 큰 박 = 1·7'
       },
       {
         keys: ['스톱타임'],

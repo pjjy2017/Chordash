@@ -1,4 +1,4 @@
-// Reads and edits header lines (`title:`, `key:`) in the source text for the header fields.
+// Reads and edits header lines (`title:`, `key:`, `time:`) in the source text for the header fields.
 // Edits are minimal text changes so the editor keeps undo. (`theme:` is only recognised so old
 // files keep their header together; it is no longer a setting.)
 
@@ -8,10 +8,13 @@ export interface TextChange {
   insert: string
 }
 
-export const HEADER_NAMES = ['title', 'key'] as const
+export const HEADER_NAMES = ['title', 'key', 'time'] as const
 export type HeaderName = (typeof HEADER_NAMES)[number]
 
-const HEADER_LINE = /^\s*(title|key|theme)\s*:/
+const HEADER_LINE = /^\s*(title|key|time|박자|theme)\s*:/
+
+/** `박자:` is the same line as `time:` (2026-12-13). */
+const lineName = (name: string): string => (name === '박자' ? 'time' : name)
 
 const NO_CHANGE: TextChange = { from: 0, to: 0, insert: '' }
 
@@ -28,7 +31,7 @@ export function setHeaderLine(text: string, name: HeaderName, value: string | nu
     const end = offset + raw.length
     const trimmed = raw.trim()
     const header = HEADER_LINE.exec(raw)
-    if (header && header[1] === name) {
+    if (header && lineName(header[1]) === name) {
       if (value !== null) return { from: offset, to: end, insert: line }
       // Remove the line with its line break.
       return end < text.length
@@ -49,13 +52,13 @@ export function setHeaderLine(text: string, name: HeaderName, value: string | nu
 export function readHeaderLine(text: string, name: HeaderName): string | null {
   const lines = text.split('\n')
   for (const raw of lines.slice(0, headerEndLine(text))) {
-    const m = /^\s*(title|key|theme)\s*:(.*)$/.exec(raw)
-    if (m && m[1] === name) return m[2].trim()
+    const m = /^\s*(title|key|time|박자|theme)\s*:(.*)$/.exec(raw)
+    if (m && lineName(m[1]) === name) return m[2].trim()
   }
   return null
 }
 
-/** 0-based index of the first line after the header (title/key/theme, blanks and comments). */
+/** 0-based index of the first line after the header (title/key/time/theme, blanks and comments). */
 export function headerEndLine(text: string): number {
   const lines = text.split('\n')
   for (let i = 0; i < lines.length; i++) {

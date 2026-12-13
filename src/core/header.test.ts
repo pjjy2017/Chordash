@@ -104,3 +104,18 @@ describe('suggestedFileName', () => {
     expect(suggestedFileName('title: AC/DC\nC', '.pdf')).toBe('AC DC.pdf')
   })
 })
+
+describe('time: header line (2026-12-13)', () => {
+  const setTime = (text: string, value: string | null): string =>
+    applyChange(text, setHeaderLine(text, 'time', value))
+  it('is added, changed and removed like the others, and 박자: counts as the same line', () => {
+    expect(setTime('title: A\nkey: F\n[V]', '3/4')).toBe('title: A\nkey: F\ntime: 3/4\n[V]')
+    expect(setTime('title: A\n박자: 3/4\n[V]', '6/8')).toBe('title: A\ntime: 6/8\n[V]')
+    expect(setTime('title: A\ntime: 3/4\n[V]', null)).toBe('title: A\n[V]')
+  })
+  it('is read in either word and hidden with the header', () => {
+    expect(readHeaderLine('박자: 6/8\n[V]', 'time')).toBe('6/8')
+    expect(headerLineNumbers('title: A\ntime: 3/4\n[V]')).toEqual([1, 2])
+    expect(headerEndLine('time: 3/4\ntitle: A\n[V]')).toBe(2)
+  })
+})

@@ -2526,6 +2526,23 @@ button.chip-toggle:hover {
   min-width: 0;
 }
 
+.stop-meter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.stop-meter select {
+  height: 26px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
 .stop-head button,
 .stop-tools button {
   height: 26px;
@@ -2540,14 +2557,15 @@ button.chip-toggle:hover {
 
 .stop-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* A column per beat: 4 × 4 boxes, 3 × 4, or 2 × 6 in 6/8 (--beats, --per from stopTime.ts). */
+  grid-template-columns: repeat(var(--beats, 4), 1fr);
   gap: 6px;
 }
 
-/* One beat: 4 boxes. Not clipped, so a chord name can run over the empty boxes after it. */
+/* One beat: 4 boxes (6 in 6/8). Not clipped, so a chord name can run over the empty boxes. */
 .stop-beat {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--per, 4), 1fr);
   border: 1.5px solid var(--line-strong);
   border-radius: 6px;
   background: var(--surface);

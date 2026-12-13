@@ -319,15 +319,24 @@
               type="button"
               class="stop-toggle"
               aria-pressed="false"
-              title="커서가 있는 마디를 16칸으로 나눠 박을 찍어요 (스톱타임·킥)"
+              title="커서가 있는 마디를 16칸(3/4·6/8은 12칸)으로 나눠 박을 찍어요 (스톱타임·킥)"
             >
               스톱타임
             </button>
           </div>
-          <!-- Stop time (1.8.1): the bar under the cursor as 16 boxes; stopTime.ts. -->
+          <!-- Stop time (1.8.1): the bar under the cursor as 16 boxes (12 in 3/4, 6/8); stopTime.ts. -->
           <div id="stop-panel" class="stop-panel" hidden>
             <div class="stop-head">
               <span class="stop-where"></span>
+              <!-- The song's meter (time: line at the top, 2026-12-13): 16 or 12 boxes. -->
+              <label class="stop-meter" title="곡의 박자 (맨 위 time: 줄) — 3/4·6/8은 한 마디 12칸">
+                <span>박자</span>
+                <select>
+                  <option value="4/4">4/4</option>
+                  <option value="3/4">3/4</option>
+                  <option value="6/8">6/8</option>
+                </select>
+              </label>
               <button type="button" data-stop="plain" title="박 표시를 빼고 코드만 남겨요">
                 보통 마디로
               </button>
