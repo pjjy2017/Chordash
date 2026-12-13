@@ -134,12 +134,18 @@ function barHtml(
 }
 
 /**
- * Stop time (1.8.1): a ruler of 16 ticks (longer on the beats) along the bottom of the bar, and
- * each chord or x standing over its tick.
+ * Stop time (1.8.1): a ruler of a tick per step (longer on the beats) along the bottom of the
+ * bar, and each chord or x standing over its tick. The steps and beats follow `time:`: 16 in 4
+ * beats, 12 in 3, or 12 in 2 dotted-quarter beats with a middle tick per eighth (6/8).
  */
 function rhythmHtml(bar: Bar, theme: Theme): string {
-  const hits = bar
-    .rhythm!.flat()
+  const beats = bar.rhythm!
+  const steps = beats.flat()
+  const perBeat = beats[0]?.length ?? 4
+  // 6/8: eighths (2 steps) get a middle tick; otherwise the middle ticks fall on the beats.
+  const mids = perBeat === 6 ? steps.length / 2 : beats.length
+  const vars = `--steps:${steps.length};--beats:${beats.length};--mids:${mids}`
+  const hits = steps
     .map((step, i) => {
       if (step === 'rest') return ''
       const body =
@@ -147,7 +153,7 @@ function rhythmHtml(bar: Bar, theme: Theme): string {
       return `<span class="step" style="--at:${i}">${body}</span>`
     })
     .join('')
-  return `<span class="rhythm">${hits}<span class="ticks"></span></span>`
+  return `<span class="rhythm" style="${vars}">${hits}<span class="ticks"></span></span>`
 }
 
 /** A song-form part (`a)` → A) in a square box. */

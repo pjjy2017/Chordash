@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { formatChord } from './chord'
-import { parse, type Bar } from './document'
+import { parse, type Bar, type ChordDocument } from './document'
 import { intervalBetween, transposeDocument } from './transpose'
 import { parseKey } from './key'
 import { stopSteps, stopTimeText } from './stopTime'
+import { parseMeter, stepCounts } from './meter'
 
 const bars = (text: string): Bar[] => {
   const items = parse(text).document.sections.flatMap((s) => s.items)
@@ -90,5 +91,57 @@ describe('stop-time panel steps (1.8.1)', () => {
     expect(steps('C F G')).toBe('<1C, 9F, 13G>')
     expect(steps('C F G A')).toBe('<1C, 5F, 9G, 13A>')
     expect(steps('C  F')).toBe('<1C, 13F>')
+  })
+})
+
+describe('time: 3/4 and 6/8 (2026-12-13)', () => {
+  const doc = (text: string): ChordDocument => parse(text).document
+  const steps = (text: string): string => stopTimeText(stopSteps(bars(text)[0], doc(text).time))
+
+  it('reads the meter from the header, in either word; none is 4/4', () => {
+    expect(doc('time: 3/4\nC').time).toBe('3/4')
+    expect(doc('박자: 6/8\nC').time).toBe('6/8')
+    expect(doc('time: 4/4\nC').time).toBe('4/4')
+    expect(doc('C').time).toBeUndefined()
+    expect(messages('time: 3/4\nC')).toEqual([])
+  })
+
+  it('reports a meter it does not know', () => {
+    expect(messages('time: 5/4\nC')).toEqual(['알 수 없는 박자: 5/4 (4/4, 3/4, 6/8 중 하나)'])
+  })
+
+  it('makes a 3/4 bar 12 steps, beat by beat', () => {
+    const [bar] = bars('time: 3/4\n<1C, 7x, 9G7>')
+    expect(shape(bar)).toBe('[C]... ..x. [G7]...')
+  })
+
+  it('makes a 6/8 bar 12 steps in two dotted-quarter beats', () => {
+    const [bar] = bars('박자: 6/8\n<1C, 5x, 7F>')
+    expect(shape(bar)).toBe('[C]...x. [F].....')
+  })
+
+  it('reports a step outside 1~12 in 3/4 and 6/8', () => {
+    expect(messages('time: 3/4\n<13C>')).toEqual(['1~12 칸 번호 다음에 코드나 x 를 써요'])
+    expect(messages('time: 6/8\n<1C, 12x>')).toEqual([])
+  })
+
+  it('starts a normal bar with its chords on the beats of the meter', () => {
+    expect(steps('time: 3/4\nC')).toBe('<1C>')
+    expect(steps('time: 3/4\nC F')).toBe('<1C, 9F>')
+    expect(steps('time: 3/4\nC F G')).toBe('<1C, 5F, 9G>')
+    expect(steps('time: 6/8\nC F')).toBe('<1C, 7F>')
+    expect(stopSteps(bars('time: 6/8\nC')[0], '6/8')).toHaveLength(12)
+  })
+
+  it('counts the steps aloud by the meter', () => {
+    expect(stepCounts('4/4').join(' ')).toBe('1 e & a 2 e & a 3 e & a 4 e & a')
+    expect(stepCounts('3/4').join(' ')).toBe('1 e & a 2 e & a 3 e & a')
+    expect(stepCounts('6/8').join(' ')).toBe('1 & 2 & 3 & 4 & 5 & 6 &')
+  })
+
+  it('reads meters loosely spaced, and nothing else', () => {
+    expect(parseMeter(' 6 / 8 ')).toBe('6/8')
+    expect(parseMeter('3/8')).toBeNull()
+    expect(parseMeter('waltz')).toBeNull()
   })
 })

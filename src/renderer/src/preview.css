@@ -689,8 +689,9 @@ body {
   font-size: 2.8mm;
 }
 
-/* Stop time (1.8.1): 16 steps across the bar. Each chord or x stands at its step; the ruler
-   under them has a tick per step, longer on the beats. */
+/* Stop time (1.8.1): 16 steps across the bar (12 in 3/4 and 6/8). Each chord or x stands at its
+   step; the ruler under them has a tick per step, longer on the beats, middle-sized on the
+   eighths of 6/8. --steps, --beats and --mids come from the bar (preview.ts). */
 .rhythm {
   position: absolute;
   inset: 0 2mm;
@@ -698,7 +699,7 @@ body {
 
 .rhythm .step {
   position: absolute;
-  left: calc(var(--at) / 16 * 100%);
+  left: calc(var(--at) / var(--steps, 16) * 100%);
   top: 50%;
   transform: translateY(-58%);
   white-space: nowrap;
@@ -722,9 +723,23 @@ body {
   bottom: 1.2mm;
   height: 1.6mm;
   background:
-    repeating-linear-gradient(to right, currentColor 0 0.22mm, transparent 0.22mm calc(100% / 4)) 0
-      0 / 100% 100% no-repeat,
-    repeating-linear-gradient(to right, currentColor 0 0.14mm, transparent 0.14mm calc(100% / 16))
+    repeating-linear-gradient(
+        to right,
+        currentColor 0 0.22mm,
+        transparent 0.22mm calc(100% / var(--beats, 4))
+      )
+      0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(
+        to right,
+        currentColor 0 0.16mm,
+        transparent 0.16mm calc(100% / var(--mids, 4))
+      )
+      0 100% / 100% 70% no-repeat,
+    repeating-linear-gradient(
+        to right,
+        currentColor 0 0.14mm,
+        transparent 0.14mm calc(100% / var(--steps, 16))
+      )
       0 100% / 100% 45% no-repeat;
   /* Darker than before (2026-12-08): the ruler was hard to see on phones and on paper. */
   opacity: 0.85;

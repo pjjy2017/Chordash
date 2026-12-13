@@ -9,6 +9,7 @@ import {
   type ChordSpec
 } from './chord'
 import { parseKey, type Key } from './key'
+import { meterBeat, meterSteps, parseMeter, type Meter } from './meter'
 
 export interface Diagnostic {
   /** 1-based line number. */
@@ -146,6 +147,8 @@ export interface Section {
 export interface ChordDocument {
   title: string | null
   key: Key | null
+  /** `time: 3/4` at the top (2026-12-13); none means 4/4. It sets the stop-time steps. */
+  time?: Meter
   sections: Section[]
 }
 
@@ -183,7 +186,7 @@ const SECTION = /^\[([^\]]*)\]/
 /** Song-form part marker: one letter (or Hangul), optional digits, `)` — `a)`, `b2)`, `ㄱ4)`. */
 /** `a]` square, `a)` circle: letters (Latin or Korean, any number — `인트로)`), maybe a number. */
 const PART = /^([A-Za-z\u3131-\u314E\uAC00-\uD7A3]+)(\d*)([)\]])$/
-const HEADER = /^(title|key|theme)\s*:\s*(.*)$/
+const HEADER = /^(title|key|time|박자|theme)\s*:\s*(.*)$/
 /** Lyric cue: `l: 첫 소절` or `lyric: 첫 소절` (same as `_ 첫 소절`). `>` is kept free. */
 const LYRIC = /^(?:l|lyric)\s*:\s*(.*)$/
 
@@ -351,6 +354,20 @@ class Parser {
     if (name === 'title') {
       if (this.doc.title !== null) this.report('warning', start, end, 'title: 이 두 번 있음')
       this.doc.title = value.trim()
+      return
+    }
+    if (name === 'time' || name === '박자') {
+      const meter = parseMeter(value)
+      if (!meter) {
+        return this.report(
+          'error',
+          start,
+          end,
+          `알 수 없는 박자: ${value.trim()} (4/4, 3/4, 6/8 중 하나)`
+        )
+      }
+      if (this.doc.time) this.report('warning', start, end, '박자 줄이 두 번 있음')
+      this.doc.time = meter
       return
     }
     if (name === 'theme') {
@@ -719,7 +736,8 @@ class Parser {
    * `<1e, 5a, 15b>`: the bar is 16 steps (16th notes); each item is a step number and what is
    * played there — a chord name (a lower-case root is fine) or `x` (a hit, chord as before). A
    * number alone is a hit too. Chords go into the bar's chords in time order, so transposing and
-   * the other tools still see them. The result is 4 beats of 4 steps.
+   * the other tools still see them. The result is the bar's beats (4 of 4 steps; in 3/4, 3 of 4;
+   * in 6/8, 2 of 6 — see `time:`).
    */
   private parseRhythm(text: string, at: number, chords: ChordItem[]): RhythmStep[][] {
     if (!text.endsWith('>') || text.length < 2) {
@@ -728,14 +746,20 @@ class Parser {
     this.mark('mark', at, at + 1)
     if (text.endsWith('>')) this.mark('mark', at + text.length - 1, at + text.length)
     const inner = text.slice(1, text.endsWith('>') ? -1 : undefined)
-    const steps: RhythmStep[] = Array(16).fill('rest')
+    const count = meterSteps(this.doc.time)
+    const steps: RhythmStep[] = Array(count).fill('rest')
     const items: { step: number; what: string; pos: number }[] = []
     for (const item of inner.matchAll(/[^,\s]+/g)) {
       const pos = at + 1 + item.index
       const m = /^(\d+)(.*)$/.exec(item[0])
       const step = m ? Number(m[1]) : NaN
-      if (!m || step < 1 || step > 16) {
-        this.report('error', pos, pos + item[0].length, '1~16 칸 번호 다음에 코드나 x 를 써요')
+      if (!m || step < 1 || step > count) {
+        this.report(
+          'error',
+          pos,
+          pos + item[0].length,
+          `1~${count} 칸 번호 다음에 코드나 x 를 써요`
+        )
         continue
       }
       this.mark('mark', pos, pos + m[1].length)
@@ -757,7 +781,8 @@ class Parser {
       }
     }
     if (!inner.trim()) this.report('warning', at, at + text.length, '스톱타임이 비어 있음')
-    return [0, 4, 8, 12].map((s) => steps.slice(s, s + 4))
+    const beat = meterBeat(this.doc.time)
+    return Array.from({ length: count / beat }, (_, b) => steps.slice(b * beat, (b + 1) * beat))
   }
 
   private parseChordToken(text: string, at: number): ChordItem {
